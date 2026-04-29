@@ -1,0 +1,67 @@
+{% extends "admin/base.html" %}
+{% block title %}Settings{% endblock %}
+{% block pg_settings %}active{% endblock %}
+{% block content %}
+<div class="page-title">System Settings</div>
+<div class="page-sub">Configure joining fee, commission structure, and business rules</div>
+
+<div id="alertSuc" class="hidden alert alert-suc">✅ <span id="aMsg"></span></div>
+
+<div class="g2">
+  <div class="card">
+    <div class="card-title">💰 Business Configuration</div>
+    <div class="fg"><label>Joining Package Amount (₹)</label><input id="s_joining_fee" type="number" value="{{ cfg.get('joining_fee','8000') }}"></div>
+    <div class="fg"><label>Gift Card Value (₹)</label><input id="s_gift_card_value" type="number" value="{{ cfg.get('gift_card_value','50000') }}"></div>
+    <button onclick="saveConfig()" class="btn btn-primary btn-full" style="margin-top:8px">Save Business Settings</button>
+  </div>
+
+  <div class="card">
+    <div class="card-title">📊 Commission Structure</div>
+    <div style="font-size:11px;color:var(--muted);margin-bottom:12px">Levels 1–3 are individually configurable. Level 4 onwards uses the single Infinity Rate.</div>
+    {% for c in comms %}
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px">
+      <div style="width:80px;font-size:12px;color:var(--muted);font-weight:600">Level {{ c.level }}</div>
+      <input type="number" id="comm_{{ c.level }}" value="{{ c.amount|int }}" style="flex:1;background:var(--dark3);border:1px solid var(--border);border-radius:8px;padding:7px 10px;color:var(--text);font-size:13px;outline:none">
+      <div style="font-size:11px;color:var(--muted)">₹ per join</div>
+    </div>
+    {% endfor %}
+
+    <div style="border-top:1px solid var(--border);margin:12px 0;padding-top:12px">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px">
+        <div style="width:80px;font-size:12px;color:var(--gold);font-weight:700">Level 4–∞</div>
+        <input type="number" id="inf_rate" value="{{ cfg.get('infinity_commission_rate','300') }}" style="flex:1;background:var(--dark3);border:1px solid rgba(201,168,76,.4);border-radius:8px;padding:7px 10px;color:var(--gold);font-size:13px;font-weight:700;outline:none">
+        <div style="font-size:11px;color:var(--gold)">₹ (Infinity)</div>
+      </div>
+      <div style="font-size:10px;color:var(--muted)">This single rate applies to ALL levels from 4 to infinity (unlimited depth)</div>
+    </div>
+
+    <button onclick="saveComms()" class="btn btn-primary btn-full" style="margin-top:8px">Update Commission Structure</button>
+    <div style="font-size:11px;color:var(--muted);margin-top:8px">Changes apply to new registrations only.</div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-title">💾 Backup & Export</div>
+  <div style="display:flex;gap:12px;flex-wrap:wrap">
+    <a href="/admin/backup" class="btn btn-primary">⬇️ Download Database Backup (.db)</a>
+    <a href="/admin/backup/export_csv" class="btn btn-sec">📊 Export All Data as CSV (ZIP)</a>
+    <a href="/admin/payouts/export" class="btn btn-sec">💰 Export Payouts CSV</a>
+  </div>
+</div>
+
+<script>
+async function saveConfig(){
+  const d=await post('/admin/settings',{action:'update_config',config:{joining_fee:document.getElementById('s_joining_fee').value,gift_card_value:document.getElementById('s_gift_card_value').value}});
+  if(d.ok){show(d.message);}
+}
+async function saveComms(){
+  const comms={};
+  {% for c in comms %}comms[{{ c.level }}]=document.getElementById('comm_{{ c.level }}').value;{% endfor %}
+  const d=await post('/admin/settings',{action:'update_commissions',commissions:comms});
+  // Also save infinity rate
+  const d2=await post('/admin/settings',{action:'update_config',config:{infinity_commission_rate:document.getElementById('inf_rate').value}});
+  if(d.ok&&d2.ok){show('Commission structure updated successfully');}
+}
+function show(m){document.getElementById('aMsg').textContent=m;document.getElementById('alertSuc').classList.remove('hidden');setTimeout(()=>document.getElementById('alertSuc').classList.add('hidden'),3000);}
+</script>
+{% endblock %}

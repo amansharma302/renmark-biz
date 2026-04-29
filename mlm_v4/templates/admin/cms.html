@@ -1,0 +1,88 @@
+{% extends "admin/base.html" %}
+{% block title %}Website CMS{% endblock %}
+{% block pg_cms %}active{% endblock %}
+{% block content %}
+<div class="page-title">Website Content Manager</div>
+<div class="page-sub">Edit all website text content without touching code</div>
+
+<div id="alertSuc" class="hidden alert alert-suc">✅ <span id="alertMsg"></span></div>
+<div id="alertErr" class="hidden alert alert-err">❌ <span id="alertErrMsg"></span></div>
+
+<div class="g2">
+  <!-- Hero Section -->
+  <div class="card">
+    <div class="card-title">🎯 Hero Section (Main Banner)</div>
+    <div class="fg"><label>Hero Title</label><input id="c_hero_title" value="{{ cfg.get('hero_title','') }}" placeholder="Main headline"></div>
+    <div class="fg"><label>Hero Subtitle</label><input id="c_hero_subtitle" value="{{ cfg.get('hero_subtitle','') }}" placeholder="Subtext"></div>
+    <div class="fg"><label>Hero Badge Text</label><input id="c_hero_badge" value="{{ cfg.get('hero_badge','') }}" placeholder="e.g. LIVE TRENDING"></div>
+    <div class="fg"><label>Starting Price (₹)</label><input id="c_hero_price" type="number" value="{{ cfg.get('hero_price','499') }}"></div>
+  </div>
+
+  <!-- Site Info -->
+  <div class="card">
+    <div class="card-title">🌐 Site Information</div>
+    <div class="fg"><label>Site Name</label><input id="c_site_name" value="{{ cfg.get('site_name','Renmark Biz') }}"></div>
+    <div class="fg"><label>Site Tagline</label><input id="c_site_tagline" value="{{ cfg.get('site_tagline','') }}"></div>
+    <div class="fg"><label>Footer About Text</label><textarea id="c_footer_about" rows="3">{{ cfg.get('footer_about','') }}</textarea></div>
+  </div>
+
+  <!-- Dhamakedar Section -->
+  <div class="card">
+    <div class="card-title">💚 Why Us Section</div>
+    <div class="fg"><label>Section Title</label><input id="c_dham_title" value="{{ cfg.get('dham_title','') }}"></div>
+    <div class="fg"><label>Section Subtitle</label><input id="c_dham_subtitle" value="{{ cfg.get('dham_subtitle','') }}"></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+      {% for i in range(1,5) %}
+      <div>
+        <div class="fg"><label>Feature {{ i }} Title</label><input id="c_why{{ i }}_title" value="{{ cfg.get('why'+i|string+'_title','') }}"></div>
+        <div class="fg"><label>Feature {{ i }} Desc</label><input id="c_why{{ i }}_desc" value="{{ cfg.get('why'+i|string+'_desc','') }}"></div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- MLM Banner -->
+  <div class="card">
+    <div class="card-title">📣 Join MLM Banner</div>
+    <div class="fg"><label>Banner Title</label><input id="c_banner_title" value="{{ cfg.get('banner_title','') }}"></div>
+    <div class="fg"><label>Banner Subtitle</label><input id="c_banner_subtitle" value="{{ cfg.get('banner_subtitle','') }}"></div>
+  </div>
+
+  <!-- Testimonials -->
+  <div class="card">
+    <div class="card-title">⭐ Testimonials</div>
+    {% for i in range(1,4) %}
+    <div style="border:1px solid var(--border);border-radius:8px;padding:10px;margin-bottom:10px">
+      <div style="font-size:11px;color:var(--gold);margin-bottom:8px;font-weight:600">Testimonial {{ i }}</div>
+      <div class="fg"><label>Name</label><input id="c_testimonial{{ i }}_name" value="{{ cfg.get('testimonial'+i|string+'_name','') }}"></div>
+      <div class="fg"><label>Quote</label><input id="c_testimonial{{ i }}_text" value="{{ cfg.get('testimonial'+i|string+'_text','') }}"></div>
+    </div>
+    {% endfor %}
+  </div>
+
+  <!-- Payment -->
+  <div class="card">
+    <div class="card-title">💳 Payment Settings</div>
+    <div class="fg"><label>UPI ID</label><input id="c_upi_id" value="{{ cfg.get('upi_id','') }}" placeholder="yourname@upi"></div>
+    <div class="fg"><label>QR Code URL</label><input id="c_qr_code_url" value="{{ cfg.get('qr_code_url','') }}" placeholder="https://..."></div>
+    <div style="font-size:11px;color:var(--muted)">Tip: Generate QR at qrserver.com with your UPI ID</div>
+  </div>
+</div>
+
+<div style="display:flex;justify-content:flex-end;gap:10px;margin-top:10px">
+  <button onclick="saveAll()" class="btn btn-primary btn-full" style="max-width:200px">💾 Save All Changes</button>
+</div>
+
+<script>
+async function saveAll(){
+  const keys=['hero_title','hero_subtitle','hero_badge','hero_price','site_name','site_tagline','footer_about','dham_title','dham_subtitle','banner_title','banner_subtitle','upi_id','qr_code_url',
+    'why1_title','why1_desc','why2_title','why2_desc','why3_title','why3_desc','why4_title','why4_desc',
+    'testimonial1_name','testimonial1_text','testimonial2_name','testimonial2_text','testimonial3_name','testimonial3_text'];
+  const updates={};
+  keys.forEach(k=>{const el=document.getElementById('c_'+k);if(el)updates[k]=el.value;});
+  const d=await post('/admin/cms',{updates});
+  if(d.ok){document.getElementById('alertMsg').textContent=d.message;document.getElementById('alertSuc').classList.remove('hidden');setTimeout(()=>document.getElementById('alertSuc').classList.add('hidden'),3000);}
+  else{document.getElementById('alertErrMsg').textContent=d.error;document.getElementById('alertErr').classList.remove('hidden');}
+}
+</script>
+{% endblock %}

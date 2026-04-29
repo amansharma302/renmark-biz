@@ -1,0 +1,92 @@
+{% extends "admin/base.html" %}
+{% block title %}Commissions{% endblock %}
+{% block pg_ac %}active{% endblock %}
+{% block content %}
+<div class="page-title">Commission Reports</div>
+<div class="page-sub">All commission payouts across the network</div>
+
+{% set inf_rate = get_config('infinity_commission_rate','300') %}
+
+<!-- Summary by group -->
+<div class="g3" style="margin-bottom:18px">
+  {% set l1_3 = namespace(total=0,count=0) %}
+  {% set l4inf = namespace(total=0,count=0) %}
+  {% for bl in by_level %}
+    {% if bl.level_depth <= 3 %}
+      {% set l1_3.total = l1_3.total + bl.total %}
+      {% set l1_3.count = l1_3.count + bl.count %}
+    {% else %}
+      {% set l4inf.total = l4inf.total + bl.total %}
+      {% set l4inf.count = l4inf.count + bl.count %}
+    {% endif %}
+  {% endfor %}
+  <div class="stat">
+    <div class="stat-lbl">Level 1–3 Total</div>
+    <div class="stat-val">{{ inr(l1_3.total) }}</div>
+    <div class="stat-ch">{{ l1_3.count }} commissions</div>
+  </div>
+  <div class="stat">
+    <div class="stat-lbl">Level 4–∞ Total</div>
+    <div class="stat-val">{{ inr(l4inf.total) }}</div>
+    <div class="stat-ch">{{ l4inf.count }} commissions</div>
+  </div>
+  <div class="stat">
+    <div class="stat-lbl">Grand Total</div>
+    <div class="stat-val">{{ inr(l1_3.total + l4inf.total) }}</div>
+    <div class="stat-ch">{{ l1_3.count + l4inf.count }} total</div>
+  </div>
+</div>
+
+<!-- Level Breakdown - grouped -->
+<div class="card">
+  <div class="card-title">Commission by Level Group</div>
+  <table>
+    <thead><tr><th>Level Group</th><th>Rate</th><th>Count</th><th>Total Paid</th></tr></thead>
+    <tbody>
+    {% for bl in by_level %}
+    {% if bl.level_depth <= 3 %}
+    <tr>
+      <td><span class="b b-gold">Level {{ bl.level_depth }}</span></td>
+      <td style="color:var(--muted)">{{ inr(get_commissions().get(bl.level_depth,0)) }}</td>
+      <td>{{ bl.count }}</td>
+      <td class="fw6 text-green">{{ inr(bl.total) }}</td>
+    </tr>
+    {% endif %}
+    {% endfor %}
+    <tr style="border-top:1px solid var(--border)">
+      <td><span class="b b-blue">Level 4–∞ (Infinity)</span></td>
+      <td style="color:var(--muted)">{{ inr(inf_rate) }} each</td>
+      <td>{{ l4inf.count }}</td>
+      <td class="fw6 text-green">{{ inr(l4inf.total) }}</td>
+    </tr>
+    </tbody>
+  </table>
+</div>
+
+<!-- Recent Commissions -->
+<div class="card">
+  <div class="card-title">Recent Commissions (Latest 50)</div>
+  <table>
+    <thead><tr>
+      <th>Earner</th><th>From Member</th><th>Level</th><th>Amount</th><th>Date</th>
+    </tr></thead>
+    <tbody>
+    {% for c in recent %}
+    <tr>
+      <td><span class="b b-gold">{{ c.earner_mid }}</span> {{ c.earner_name }}</td>
+      <td style="font-size:11px;color:var(--muted)">{{ c.from_mid }}</td>
+      <td>
+        {% if c.level_depth <= 3 %}
+        <span class="b b-gold">L{{ c.level_depth }}</span>
+        {% else %}
+        <span class="b b-blue">L{{ c.level_depth }} ∞</span>
+        {% endif %}
+      </td>
+      <td class="fw6 text-green">{{ inr(c.amount) }}</td>
+      <td style="font-size:11px;color:var(--muted)">{{ c.created_at[:16] }}</td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

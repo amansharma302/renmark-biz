@@ -1,0 +1,73 @@
+{% extends "member/base.html" %}
+{% block title %}KYC Verification{% endblock %}
+{% block pg_kyc %}active{% endblock %}
+{% block content %}
+<div class="page-title">KYC Verification</div>
+<div class="page-sub">Upload your identity documents to unlock full withdrawal access</div>
+
+<div class="g2">
+  <div class="card">
+    <div class="card-title">Current KYC Status</div>
+    {% if u.kyc_status == 'approved' %}
+    <div class="alert alert-suc">✅ Your KYC is approved. You have full access.</div>
+    {% elif kyc_record and kyc_record.status == 'pending' %}
+    <div class="alert alert-info">⏳ KYC document submitted and under review. Please wait for admin approval.</div>
+    {% elif kyc_record and kyc_record.status == 'rejected' %}
+    <div class="alert alert-err">❌ KYC rejected: {{ kyc_record.admin_note or 'Document not accepted' }}. Please re-submit.</div>
+    {% else %}
+    <div class="alert" style="background:rgba(201,168,76,.1);border:1px solid var(--border);color:var(--gold)">
+      ⚠️ KYC not submitted. Upload your document to unlock all features.
+    </div>
+    {% endif %}
+
+    {% if kyc_record %}
+    <div style="margin-top:12px">
+      <div style="font-size:11px;color:var(--muted)">Document Type</div>
+      <div style="font-size:13px;font-weight:600;margin-top:2px">{{ kyc_record.doc_type or '—' }}</div>
+      <div style="font-size:11px;color:var(--muted);margin-top:8px">Submitted</div>
+      <div style="font-size:13px;margin-top:2px">{{ kyc_record.submitted_at[:16] }}</div>
+    </div>
+    {% endif %}
+  </div>
+
+  {% if u.kyc_status != 'approved' %}
+  <div class="card">
+    <div class="card-title">Upload KYC Document</div>
+    <div id="alertSuc" class="hidden alert alert-suc"></div>
+    <div id="alertErr" class="hidden alert alert-err"></div>
+    <div class="fg">
+      <label>Document Type *</label>
+      <select id="docType">
+        <option value="">Select document</option>
+        <option value="Aadhaar Card">Aadhaar Card</option>
+        <option value="PAN Card">PAN Card</option>
+        <option value="Driving License">Driving License</option>
+        <option value="Voter ID">Voter ID</option>
+        <option value="Passport">Passport</option>
+      </select>
+    </div>
+    <div class="fg">
+      <label>Document Image *</label>
+      <input type="file" id="docFile" accept="image/*,application/pdf">
+      <div style="font-size:10px;color:var(--muted);margin-top:4px">Max 5MB. JPG, PNG, or PDF accepted.</div>
+    </div>
+    <button onclick="submitKYC()" class="btn btn-primary btn-full">Submit KYC Document</button>
+  </div>
+  {% endif %}
+</div>
+
+<script>
+async function submitKYC(){
+  const dt=document.getElementById('docType').value;
+  const file=document.getElementById('docFile').files[0];
+  if(!dt)return alert('Please select document type');
+  if(!file)return alert('Please upload document');
+  if(file.size>5*1024*1024)return alert('File too large. Max 5MB.');
+  const doc_data=await new Promise(r=>{const rd=new FileReader();rd.onload=e=>r(e.target.result);rd.readAsDataURL(file);});
+  const d=await fetch('/kyc',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({doc_type:dt,doc_data})}).then(r=>r.json());
+  const s=document.getElementById('alertSuc'); const e=document.getElementById('alertErr');
+  if(d.ok){s.textContent='✅ '+d.message;s.classList.remove('hidden');e.classList.add('hidden');}
+  else{e.textContent='❌ '+d.error;e.classList.remove('hidden');s.classList.add('hidden');}
+}
+</script>
+{% endblock %}

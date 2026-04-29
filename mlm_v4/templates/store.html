@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% block title %}Store Panel{% endblock %}
+{% block pg_store %}active{% endblock %}
+{% block topbar %}<div class="topbar"><div class="topbar-t">🏪 Store Panel</div></div>{% endblock %}
+{% block content %}
+<div class="page-title">🏪 Store / Shopkeeper Panel</div>
+<div class="page-sub">Customer gift cards process karein instantly</div>
+<div class="g2">
+  <div>
+    <div class="card">
+      <div class="card-title">🔍 Card Lookup</div>
+      <div id="st-err" class="alert alert-err hidden"></div>
+      <div id="st-suc" class="alert alert-suc hidden"></div>
+      <div class="fg"><label>Customer Member ID or Card Number</label>
+        <div style="display:flex;gap:8px">
+          <input id="stCard" placeholder="e.g. MBR00001" style="flex:1;background:var(--dark3);border:1px solid var(--border);border-radius:8px;padding:9px 12px;color:var(--text);font-size:13px;outline:none">
+          <button class="btn btn-sec" style="flex-shrink:0" onclick="lookupCard()">Lookup</button>
+        </div>
+      </div>
+      <div id="cardInfo" class="hidden" style="background:var(--dark3);border-radius:8px;padding:12px;margin-bottom:14px">
+        <div style="font-size:12px;color:var(--muted)">Card Holder</div>
+        <div id="ci-name" class="fw6" style="margin:2px 0"></div>
+        <div style="display:flex;justify-content:space-between;margin-top:8px">
+          <span style="color:var(--muted);font-size:12px">Card Balance</span>
+          <span id="ci-bal" class="fw6 text-gold"></span>
+        </div>
+      </div>
+      <div class="fg"><label>Total Bill Amount (₹)</label>
+        <input type="number" id="stBill" placeholder="Enter bill total" oninput="storeCalc()"></div>
+      <div class="fg"><label>Store / Shop Name</label>
+        <input id="stName" placeholder="Your shop name"></div>
+      <div id="stResult" class="hidden">
+        <div style="text-align:center;background:var(--dark3);border-radius:10px;padding:20px;margin:12px 0">
+          <div style="font-size:11px;color:var(--muted)">Cash to Collect from Customer</div>
+          <div id="st-cash" style="font-size:36px;font-weight:700;color:var(--green)">₹0</div>
+        </div>
+        <div class="breakdown">
+          <div class="brow"><span>Total Bill</span><span id="st-bill" class="fw6">₹0</span></div>
+          <div class="brow"><span>Card Deducted (50%)</span><span id="st-used" class="text-gold fw6">₹0</span></div>
+          <div class="brow total"><span>Cash from Customer</span><span id="st-cash2" class="text-green">₹0</span></div>
+        </div>
+        <button class="btn btn-primary btn-full" style="margin-top:10px" onclick="processPayment()">✓ Process Payment</button>
+      </div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-title">📋 Recent Store Transactions</div>
+    {% if recent %}
+    <table>
+      <tr><th>Time</th><th>Member</th><th>Bill</th><th>Card</th><th>Cash</th></tr>
+      {% for t in recent %}
+      <tr>
+        <td style="color:var(--muted)">{{ t.created_at[11:16] }}</td>
+        <td>{{ t.member_id }}<br><span style="font-size:10px;color:var(--muted)">{{ t.member_name }}</span></td>
+        <td>{{ inr(t.bill_amount) }}</td>
+        <td class="text-gold">{{ inr(t.card_used) }}</td>
+        <td class="text-green fw6">{{ inr(t.cash_paid) }}</td>
+      </tr>
+      {% endfor %}
+    </table>
+    {% else %}
+    <div style="text-align:center;padding:24px;color:var(--muted);font-size:13px">No transactions yet</div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+let foundCard = null;
+async function lookupCard(){
+  const id=document.getElementById('stCard').value.trim();
+  if(!id){showStErr('Card ID enter karein');return;}
+  const d=await post('/store',{action:'lookup',card_id:id});
+  if(d.ok){
+    foundCard=d.card;
+    document.getElementById('ci-name').textContent=d.card.name+' ('+d.card.member_id+')';
+    document.getElementById('ci-bal').textContent='₹'+Number(d.card.current_balance).toLocaleString('en-IN');
+    document.getElementById('cardInfo').classList.remove('hidden');
+    storeCalc();
+  } else { showStErr(d.error); document.getElementById('cardInfo').classList.add('hidden'); foundCard=null; }
+}
+function storeCalc(){
+  const bill=parseFloat(document.getElementById('stBill').value)||0;
+  if(bill<=0||!foundCard){document.getElementById('stResult').classList.add('hidden');return;}
+  let cardUse=bill*0.5;
+  if(cardUse>foundCard.current_balance) cardUse=foundCard.current_balance;
+  const cash=bill-cardUse;
+  document.getElementById('stResult').classList.remove('hidden');
+  document.getElementById('st-cash').textContent=fmt(cash);
+  document.getElementById('st-cash2').textContent=fmt(cash);
+  document.getElementById('st-bill').textContent=fmt(bill);
+  document.getElementById('st-used').textContent=fmt(cardUse);
+}
+async function processPayment(){
+  const id=document.getElementById('stCard').value.trim();
+  const bill=parseFloat(document.getElementById('stBill').value)||0;
+  const nm=document.getElementById('stName').value.trim()||'Store';
+  if(!id||bill<=0){showStErr('Card ID aur bill amount required hai');return;}
+  const d=await post('/store',{action:'process',card_id:id,bill:bill,store_name:nm});
+  if(d.ok){
+    showStSuc('Payment processed! Cash: '+fmt(d.cash)+' | Card deducted: '+fmt(d.card_used)+' | New balance: '+fmt(d.new_balance));
+    document.getElementById('stBill').value='';
+    document.getElementById('stResult').classList.add('hidden');
+    document.getElementById('cardInfo').classList.add('hidden');
+    document.getElementById('stCard').value='';
+    foundCard=null;
+    setTimeout(()=>location.reload(),3000);
+  } else showStErr(d.error);
+}
+function showStErr(m){const e=document.getElementById('st-err');e.textContent=m;e.classList.remove('hidden');document.getElementById('st-suc').classList.add('hidden');}
+function showStSuc(m){const e=document.getElementById('st-suc');e.textContent=m;e.classList.remove('hidden');document.getElementById('st-err').classList.add('hidden');}
+</script>
+{% endblock %}

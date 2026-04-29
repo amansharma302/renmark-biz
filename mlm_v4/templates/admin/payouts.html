@@ -1,0 +1,118 @@
+{% extends "admin/base.html" %}
+{% block title %}Payouts{% endblock %}
+{% block pg_payouts %}active{% endblock %}
+{% block content %}
+<div class="page-title">Payout Management</div>
+<div class="page-sub">Generate and manage member payouts. Wallet balance → Bank transfer.</div>
+
+<div id="alertSuc" class="hidden alert alert-suc">✅ <span id="aMsg"></span></div>
+<div id="alertErr" class="hidden alert alert-err">❌ <span id="aErr"></span></div>
+
+<!-- Stats -->
+<div class="g4" style="margin-bottom:18px">
+  <div class="stat"><div class="stat-lbl">Total Pending Balance</div><div class="stat-val">{{ inr(total_pending) }}</div></div>
+  <div class="stat"><div class="stat-lbl">Members with Balance</div><div class="stat-val">{{ members_with_balance|length }}</div></div>
+  <div class="stat"><div class="stat-lbl">Total Payouts Generated</div><div class="stat-val">{{ payouts|length }}</div></div>
+  <div class="stat">
+    <div class="stat-lbl">Generate All Payouts</div>
+    <button onclick="genAll()" class="btn btn-primary" style="margin-top:6px;width:100%;justify-content:center">⚡ Generate All</button>
+  </div>
+</div>
+
+<!-- Members with pending balance -->
+{% if members_with_balance %}
+<div class="card">
+  <div class="card-title">💰 Members with Pending Balance ({{ members_with_balance|length }})</div>
+  <table>
+    <thead><tr>
+      <th>Member ID</th><th>Name</th><th>Mobile</th><th>Wallet Balance</th>
+      <th>TDS (2%)</th><th>Fee (5%)</th><th>Net Payout</th><th>Bank</th><th>Action</th>
+    </tr></thead>
+    <tbody>
+    {% for m in members_with_balance %}
+    {% set tds = m.wallet_balance * 0.02 %}
+    {% set fee = m.wallet_balance * 0.05 %}
+    {% set net = m.wallet_balance - tds - fee %}
+    <tr>
+      <td class="b-gold b">{{ m.member_id }}</td>
+      <td class="fw6">{{ m.name }}</td>
+      <td>{{ m.mobile }}</td>
+      <td class="text-gold fw6">{{ inr(m.wallet_balance) }}</td>
+      <td class="text-red" style="font-size:11px">-{{ inr(tds) }}</td>
+      <td class="text-red" style="font-size:11px">-{{ inr(fee) }}</td>
+      <td class="text-green fw6">{{ inr(net) }}</td>
+      <td style="font-size:11px;color:var(--muted)">{{ m.bank_account or '—' }}<br>{{ m.bank_ifsc or '' }}</td>
+      <td><button onclick="genSingle({{ m.id }},'{{ m.name }}')" class="btn btn-green" style="padding:5px 10px;font-size:11px">Generate</button></td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+
+<!-- Payout History -->
+<div class="card">
+  <div class="card-title">
+    <span>📜 Payout History</span>
+    <a href="/admin/payouts/export" class="btn btn-sec" style="padding:5px 12px;font-size:11px">⬇️ Export CSV</a>
+  </div>
+  {% if payouts %}
+  <table>
+    <thead><tr>
+      <th>ID</th><th>Member</th><th>Name</th><th>Gross</th><th>TDS</th><th>Fee</th>
+      <th>Net Amount</th><th>Bank</th><th>Status</th><th>Date</th><th>Action</th>
+    </tr></thead>
+    <tbody>
+    {% for p in payouts %}
+    <tr>
+      <td>#{{ p.id }}</td>
+      <td><span class="b b-gold">{{ p.member_id }}</span></td>
+      <td class="fw6">{{ p.name }}</td>
+      <td>{{ inr(p.payout_amount) }}</td>
+      <td style="color:var(--red);font-size:11px">-{{ inr(p.tds_amount) }}</td>
+      <td style="color:var(--red);font-size:11px">-{{ inr(p.admin_fee) }}</td>
+      <td class="fw6 text-green">{{ inr(p.net_amount) }}</td>
+      <td style="font-size:11px;color:var(--muted)">{{ p.bank_account or '—' }}<br>{{ p.bank_ifsc or '' }}</td>
+      <td>
+        {% if p.status=='generated' %}<span class="b b-gold">Generated</span>
+        {% elif p.status=='transferred' %}<span class="b b-green">Transferred</span>
+        {% else %}<span class="b b-muted">{{ p.status }}</span>{% endif %}
+      </td>
+      <td style="font-size:11px;color:var(--muted)">{{ p.generated_at[:16] if p.generated_at else '—' }}</td>
+      <td>
+        {% if p.status=='generated' %}
+        <button onclick="markTransferred({{ p.id }})" class="btn btn-green" style="padding:4px 8px;font-size:10px">✓ Mark Transferred</button>
+        {% endif %}
+      </td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <div style="text-align:center;padding:30px;color:var(--muted)">No payouts generated yet</div>
+  {% endif %}
+</div>
+
+<script>
+async function genSingle(uid,name){
+  if(!confirm('Generate payout for '+name+'? Their wallet will be cleared.'))return;
+  const d=await post('/admin/payouts',{action:'generate_single',user_id:uid});
+  if(d.ok){show('Payout generated for '+name+' — Net: ₹'+d.net.toFixed(2));setTimeout(()=>location.reload(),1500);}
+  else showE(d.error);
+}
+async function genAll(){
+  if(!confirm('Generate payouts for ALL members with balance? This cannot be undone.'))return;
+  const d=await post('/admin/payouts',{action:'generate_all'});
+  if(d.ok){show(d.count+' payouts generated — Total Net: ₹'+d.total_net.toFixed(2));setTimeout(()=>location.reload(),2000);}
+  else showE(d.error);
+}
+async function markTransferred(pid){
+  const notes=prompt('Add transfer notes (UTR/ref):','');
+  if(notes===null)return;
+  const d=await post('/admin/payouts',{action:'mark_transferred',payout_id:pid,notes});
+  if(d.ok)location.reload();else showE(d.error);
+}
+function show(m){document.getElementById('aMsg').textContent=m;document.getElementById('alertSuc').classList.remove('hidden');}
+function showE(m){document.getElementById('aErr').textContent=m;document.getElementById('alertErr').classList.remove('hidden');}
+</script>
+{% endblock %}

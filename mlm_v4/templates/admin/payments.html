@@ -1,0 +1,56 @@
+{% extends "admin/base.html" %}
+{% block title %}Payment Requests{% endblock %}
+{% block pg_payments %}active{% endblock %}
+{% block content %}
+<div class="page-title">Payment Requests</div>
+<div class="page-sub">Approve or reject membership payment submissions</div>
+
+<div id="alertSuc" class="hidden alert alert-suc">✅ <span id="aMsg"></span></div>
+
+<table style="width:100%">
+  <thead><tr>
+    <th>ID</th><th>Member</th><th>Name</th><th>Mobile</th><th>Amount</th>
+    <th>Method</th><th>Txn ID</th><th>Status</th><th>Date</th><th>Actions</th>
+  </tr></thead>
+  <tbody>
+  {% for p in prs %}
+  <tr id="pr{{ p.id }}">
+    <td>#{{ p.id }}</td>
+    <td><span class="b b-gold">{{ p.member_id }}</span></td>
+    <td class="fw6">{{ p.name }}</td>
+    <td>{{ p.mobile }}</td>
+    <td class="fw6 text-gold">₹{{ '{:,.0f}'.format(p.amount) }}</td>
+    <td><span class="b {% if p.method=='store' %}b-blue{% else %}b-gold{% endif %}">{{ p.method|upper }}</span></td>
+    <td style="font-size:11px;color:var(--muted)">{{ p.txn_id or '—' }}</td>
+    <td>
+      {% if p.status=='pending' %}<span class="b b-gold">Pending</span>
+      {% elif p.status=='approved' %}<span class="b b-green">Approved</span>
+      {% else %}<span class="b b-red">Rejected</span>{% endif %}
+    </td>
+    <td style="font-size:11px;color:var(--muted)">{{ p.created_at[:16] }}</td>
+    <td>
+      {% if p.status=='pending' %}
+      <div style="display:flex;gap:6px">
+        <button onclick="act({{ p.id }},'approve')" class="btn btn-green" style="padding:5px 10px;font-size:11px">✓ Approve</button>
+        <button onclick="act({{ p.id }},'reject')" class="btn btn-red" style="padding:5px 10px;font-size:11px">✗ Reject</button>
+      </div>
+      {% if p.screenshot %}
+      <a href="{{ p.screenshot }}" target="_blank" style="font-size:10px;color:var(--blue);margin-top:4px;display:block">📷 View Screenshot</a>
+      {% endif %}
+      {% endif %}
+    </td>
+  </tr>
+  {% else %}
+  <tr><td colspan="10" style="text-align:center;padding:30px;color:var(--muted)">No payment requests</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+<script>
+async function act(id,action){
+  let note='';
+  if(action==='reject'){note=prompt('Rejection reason (optional):','');if(note===null)return;}
+  const d=await post('/admin/payments',{pr_id:id,action,note});
+  if(d.ok){document.getElementById('aMsg').textContent=d.message||'Done';document.getElementById('alertSuc').classList.remove('hidden');setTimeout(()=>location.reload(),1500);}
+}
+</script>
+{% endblock %}

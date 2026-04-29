@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}Wallet{% endblock %}
+{% block pg_wallet %}active{% endblock %}
+{% block topbar %}<div class="topbar"><div class="topbar-t">👛 Wallet & Earnings</div></div>{% endblock %}
+{% block content %}
+<div class="page-title">👛 My Wallet</div>
+<div class="page-sub">Real-time commission tracking and balance</div>
+
+<div class="card" style="text-align:center;padding:30px">
+  <div style="font-size:13px;color:var(--muted)">Available Balance</div>
+  <div style="font-size:44px;font-weight:700;color:var(--gold);margin:6px 0">{{ inr(u.wallet_balance) }}</div>
+  <div style="font-size:12px;color:var(--muted)">Total Earned: {{ inr(u.total_earned) }} &nbsp;|&nbsp; Withdrawn: {{ inr(u.total_withdrawn) }}</div>
+  <div style="margin-top:16px;display:flex;gap:10px;justify-content:center">
+    <a href="/withdrawal" class="btn btn-primary" style="padding:10px 28px;font-size:13px">🏦 Withdraw</a>
+    <a href="/levels" class="btn btn-sec" style="padding:10px 24px;font-size:13px">📈 Level Income</a>
+  </div>
+</div>
+
+<div class="g4" style="margin-bottom:18px">
+  {% set l1 = level_income|selectattr('level_depth','eq',1)|list %}
+  {% set l25 = level_income|selectattr('level_depth','ge',2)|selectattr('level_depth','le',5)|list %}
+  {% set l610 = level_income|selectattr('level_depth','ge',6)|list %}
+  <div class="stat"><div class="stat-icon">💵</div><div class="stat-lbl">L1 Direct Income</div>
+    <div class="stat-val">{{ inr(l1[0].total if l1 else 0) }}</div></div>
+  <div class="stat"><div class="stat-icon">📊</div><div class="stat-lbl">L2-5 Income</div>
+    <div class="stat-val">{{ inr((l25|sum(attribute='total')) if l25 else 0) }}</div></div>
+  <div class="stat"><div class="stat-icon">🌐</div><div class="stat-lbl">L6-10 Income</div>
+    <div class="stat-val">{{ inr((l610|sum(attribute='total')) if l610 else 0) }}</div></div>
+  <div class="stat"><div class="stat-icon">💸</div><div class="stat-lbl">Total Withdrawn</div>
+    <div class="stat-val">{{ inr(u.total_withdrawn) }}</div></div>
+</div>
+
+<div class="card">
+  <div class="card-title">📋 Transaction History</div>
+  {% if txs %}
+  <table>
+    <tr><th>Date & Time</th><th>Type</th><th>From</th><th>Level</th><th>Amount</th><th>Balance After</th></tr>
+    {% for tx in txs %}
+    <tr>
+      <td style="color:var(--muted)">{{ tx.created_at }}</td>
+      <td>
+        {% if tx.type=='credit' %}<span class="b b-green">Credit</span>
+        {% else %}<span class="b b-red">Debit</span>{% endif %}
+      </td>
+      <td>{{ tx.from_mid or tx.description[:25] or '-' }}</td>
+      <td>{% if tx.comm_level %}<span class="b b-gold">L{{ tx.comm_level }}</span>{% else %}-{% endif %}</td>
+      <td class="{{ 'text-green' if tx.type=='credit' else 'text-red' }} fw6">
+        {{ '+' if tx.type=='credit' else '-' }}{{ inr(tx.amount) }}
+      </td>
+      <td style="color:var(--muted)">{{ inr(tx.balance_after) }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% else %}
+  <div style="text-align:center;padding:24px;color:var(--muted);font-size:13px">No transactions yet</div>
+  {% endif %}
+</div>
+{% endblock %}

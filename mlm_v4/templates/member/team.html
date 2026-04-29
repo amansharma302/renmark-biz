@@ -1,0 +1,85 @@
+{% extends "member/base.html" %}
+{% block title %}My Team{% endblock %}
+{% block pg_team %}active{% endblock %}
+{% block content %}
+<div class="page-title">My Referral Network</div>
+<div class="page-sub">Total team: {{ u.total_team }} members | Direct referrals: {{ u.direct_count }}</div>
+
+<div class="g2" style="margin-bottom:18px">
+  <div class="card">
+    <div class="card-title">Team by Level</div>
+    {% for row in team_by_level %}
+    <div style="display:flex;align-items:center;gap:12px;padding:9px 0;border-bottom:1px solid rgba(201,168,76,.06)">
+      <div style="width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,var(--gold),var(--gold-d));display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:var(--dark);flex-shrink:0">
+        {% if row.level_depth <= 3 %}L{{ row.level_depth }}{% else %}∞{% endif %}
+      </div>
+      <div style="flex:1">
+        <div style="font-size:13px;font-weight:600">
+          {% if row.level_depth == 1 %}Level 1 (Direct)
+          {% elif row.level_depth <= 3 %}Level {{ row.level_depth }}
+          {% else %}Level {{ row.level_depth }} (Infinity){% endif %}
+        </div>
+        <div style="font-size:11px;color:var(--muted)">{{ row.cnt }} members</div>
+      </div>
+      {% set comm_row = total_comm|selectattr('level_depth','eq',row.level_depth)|first %}
+      <div class="text-green fw6">{% if comm_row %}{{ inr(comm_row.total) }}{% else %}₹0{% endif %}</div>
+    </div>
+    {% else %}
+    <div style="text-align:center;padding:20px;color:var(--muted);font-size:12px">No team members yet. Share your referral ID!</div>
+    {% endfor %}
+  </div>
+
+  <div class="card">
+    <div class="card-title">Commission Summary</div>
+    {% set inf_total = namespace(v=0) %}
+    {% set inf_count = namespace(v=0) %}
+    {% for row in total_comm %}
+      {% if row.level_depth <= 3 %}
+      <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid rgba(201,168,76,.06);font-size:12px">
+        <span style="color:var(--muted)">Level {{ row.level_depth }}</span>
+        <span>{{ row.count }} joinings</span>
+        <span class="text-green fw6">{{ inr(row.total) }}</span>
+      </div>
+      {% else %}
+        {% set inf_total.v = inf_total.v + row.total %}
+        {% set inf_count.v = inf_count.v + row.count %}
+      {% endif %}
+    {% endfor %}
+    {% if inf_count.v > 0 %}
+    <div style="display:flex;justify-content:space-between;padding:8px 0;font-size:12px;border-top:1px solid var(--border);margin-top:4px">
+      <span style="color:var(--gold);font-weight:600">Level 4–∞ (Infinity)</span>
+      <span>{{ inf_count.v }} joinings</span>
+      <span class="text-green fw6">{{ inr(inf_total.v) }}</span>
+    </div>
+    {% endif %}
+    {% if not total_comm %}
+    <div style="text-align:center;padding:20px;color:var(--muted);font-size:12px">No commissions yet</div>
+    {% endif %}
+    <a href="/levels" style="display:block;margin-top:10px;font-size:11px;color:var(--gold)">Full breakdown →</a>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-title">My Direct Referrals ({{ directs|length }})</div>
+  {% if directs %}
+  <table>
+    <thead><tr><th>Member ID</th><th>Name</th><th>Joined</th><th>Status</th></tr></thead>
+    <tbody>
+    {% for m in directs %}
+    <tr>
+      <td><span class="b b-gold">{{ m.member_id }}</span></td>
+      <td class="fw6">{{ m.name }}</td>
+      <td style="color:var(--muted);font-size:11px">{{ m.created_at[:10] }}</td>
+      <td><span class="b {% if m.package_approved %}b-green{% else %}b-muted{% endif %}">{{ 'Active' if m.package_approved else 'Unqualified' }}</span></td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <div style="text-align:center;padding:24px;color:var(--muted);font-size:13px">
+    No direct referrals yet.<br>
+    Share your referral code: <strong style="color:var(--gold)">{{ u.member_id }}</strong>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

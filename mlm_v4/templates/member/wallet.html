@@ -1,0 +1,128 @@
+{% extends "member/base.html" %}
+{% block title %}Earnings & Payouts{% endblock %}
+{% block pg_wallet %}active{% endblock %}
+{% block content %}
+<div class="page-title">Earnings & Payouts</div>
+<div class="page-sub">Complete transaction history and payout records</div>
+
+<!-- Stats -->
+<div class="g4" style="margin-bottom:18px">
+  <div class="stat"><div class="stat-lbl">Current Balance</div><div class="stat-val">{{ inr(u.wallet_balance) }}</div></div>
+  <div class="stat"><div class="stat-lbl">Total Earned</div><div class="stat-val">{{ inr(u.total_earned) }}</div></div>
+  <div class="stat"><div class="stat-lbl">Total Paid Out</div><div class="stat-val">{{ inr(u.total_withdrawn) }}</div></div>
+  <div class="stat"><div class="stat-lbl">Bank Details</div>
+    <div style="font-size:11px;color:var(--muted);margin-top:4px">{{ u.bank_account or 'Not added' }}</div>
+    {% if not u.bank_account %}<a href="#bankSection" style="font-size:11px;color:var(--gold)">Add bank details →</a>{% endif %}
+  </div>
+</div>
+
+<div style="background:rgba(52,152,219,.1);border:1px solid rgba(52,152,219,.3);border-radius:10px;padding:14px;margin-bottom:16px;font-size:12px;color:#90caf9">
+  ℹ️ <strong>Payout Process:</strong> Admin generates payouts for all members. Your wallet balance will be transferred to your bank account after 2% TDS and 5% admin fee deduction. Ensure your bank details are updated below.
+</div>
+
+<!-- Level Income -->
+{% if level_income %}
+<div class="card">
+  <div class="card-title">Commission Income by Level</div>
+  <table>
+    <thead><tr><th>Level</th><th>Members Joined</th><th>Rate per Join</th><th>Total Earned</th></tr></thead>
+    <tbody>
+    {% for li in level_income %}
+    <tr>
+      <td><span class="b b-gold">Level {{ li.level_depth }}</span></td>
+      <td>{{ li.count }}</td>
+      <td style="color:var(--muted)">{{ inr(li.total / li.count if li.count else 0) }}</td>
+      <td class="fw6 text-green">{{ inr(li.total) }}</td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+
+<!-- Payout History -->
+<div class="card">
+  <div class="card-title">Payout History</div>
+  {% if payouts %}
+  <table>
+    <thead><tr>
+      <th>Payout ID</th><th>Gross Amount</th><th>TDS (2%)</th><th>Admin Fee (5%)</th>
+      <th>Net Amount</th><th>Bank Account</th><th>Status</th><th>Generated</th><th>Transferred</th>
+    </tr></thead>
+    <tbody>
+    {% for p in payouts %}
+    <tr>
+      <td><span class="b b-muted">#{{ p.id }}</span></td>
+      <td class="fw6">{{ inr(p.payout_amount) }}</td>
+      <td class="text-red" style="font-size:11px">-{{ inr(p.tds_amount) }}</td>
+      <td class="text-red" style="font-size:11px">-{{ inr(p.admin_fee) }}</td>
+      <td class="fw6 text-green">{{ inr(p.net_amount) }}</td>
+      <td style="font-size:11px;color:var(--muted)">
+        {{ p.bank_account or '—' }}{% if p.bank_ifsc %}<br>{{ p.bank_ifsc }}{% endif %}
+        {% if p.bank_name %}<br>{{ p.bank_name }}{% endif %}
+      </td>
+      <td>
+        {% if p.status=='transferred' %}<span class="b b-green">✓ Transferred</span>
+        {% elif p.status=='generated' %}<span class="b b-gold">⏳ Processing</span>
+        {% else %}<span class="b b-muted">{{ p.status }}</span>{% endif %}
+      </td>
+      <td style="font-size:11px;color:var(--muted)">{{ p.generated_at[:16] if p.generated_at else '—' }}</td>
+      <td style="font-size:11px;color:var(--green)">{{ p.transferred_at[:10] if p.transferred_at else '—' }}</td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <div style="text-align:center;padding:30px;color:var(--muted)">No payouts yet. Your earnings will appear here once admin generates a payout.</div>
+  {% endif %}
+</div>
+
+<!-- All Transactions -->
+<div class="card">
+  <div class="card-title">All Wallet Transactions</div>
+  {% if txs %}
+  <table>
+    <thead><tr><th>Type</th><th>Category</th><th>Description</th><th>Amount</th><th>Balance After</th><th>Date</th></tr></thead>
+    <tbody>
+    {% for tx in txs %}
+    <tr>
+      <td><span class="b {% if tx.type=='credit' %}b-green{% else %}b-red{% endif %}">{{ tx.type|capitalize }}</span></td>
+      <td><span class="b b-muted" style="font-size:10px">{{ tx.category }}</span></td>
+      <td style="font-size:11px;color:var(--muted);max-width:200px">{{ tx.description or '—' }}</td>
+      <td class="fw6 {% if tx.type=='credit' %}text-green{% else %}text-red{% endif %}">
+        {{ '+' if tx.type=='credit' else '-' }}{{ inr(tx.amount) }}
+      </td>
+      <td style="font-size:11px;color:var(--muted)">{{ inr(tx.balance_after) }}</td>
+      <td style="font-size:11px;color:var(--muted)">{{ tx.created_at[:16] }}</td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <div style="text-align:center;padding:20px;color:var(--muted)">No transactions yet.</div>
+  {% endif %}
+</div>
+
+<!-- Bank Details Update -->
+<div class="card" id="bankSection">
+  <div class="card-title">Bank Account Details</div>
+  <div style="font-size:12px;color:var(--muted);margin-bottom:14px">Keep your bank details updated for smooth payout processing.</div>
+  <div id="bankAlert" class="hidden alert alert-suc"></div>
+  <div class="g2">
+    <div class="fg"><label>Account Number</label><input id="bacc" value="{{ u.bank_account or '' }}" placeholder="Bank account number"></div>
+    <div class="fg"><label>IFSC Code</label><input id="bifsc" value="{{ u.bank_ifsc or '' }}" placeholder="e.g. SBIN0001234"></div>
+    <div class="fg"><label>Bank Name</label><input id="bname" value="{{ u.bank_name or '' }}" placeholder="e.g. State Bank of India"></div>
+  </div>
+  <button onclick="saveBank()" class="btn btn-primary">Save Bank Details</button>
+</div>
+
+<script>
+async function saveBank(){
+  const d=await fetch('/api/update_bank',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({account:document.getElementById('bacc').value,ifsc:document.getElementById('bifsc').value,name:document.getElementById('bname').value})}).then(r=>r.json());
+  const el=document.getElementById('bankAlert');
+  el.textContent=d.ok?'✅ Bank details saved successfully':('❌ '+d.error);
+  el.className='alert '+(d.ok?'alert-suc':'alert-err');
+  el.classList.remove('hidden');
+}
+</script>
+{% endblock %}

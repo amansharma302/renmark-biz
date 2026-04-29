@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Admin — Commissions{% endblock %}
+{% block pg_admin_cm %}active{% endblock %}
+{% block topbar %}<div class="topbar"><div class="topbar-t">💰 Commission Report</div></div>{% endblock %}
+{% block content %}
+<div class="page-title">💰 Commission Analytics</div>
+<div class="page-sub">Level-wise distribution across all members</div>
+<div class="g2">
+  <div class="card">
+    <div class="card-title">📊 Level-wise Total Distributed</div>
+    <table>
+      <tr><th>Level</th><th>Rate/Join</th><th>Total Joinings</th><th>Total Distributed</th></tr>
+      {% for row in by_level %}
+      <tr>
+        <td><span class="b b-gold">L{{ row.level_depth }}</span></td>
+        <td>₹{{ '{:,}'.format({'1':2000,'2':500,'3':500,'4':400,'5':400,'6':400,'7':400,'8':400,'9':300,'10':300}[row.level_depth|string]) }}</td>
+        <td>{{ row.count }}</td>
+        <td class="text-green fw6">{{ inr(row.total) }}</td>
+      </tr>
+      {% endfor %}
+      {% if by_level %}
+      <tr style="background:rgba(201,168,76,.04)">
+        <td colspan="2" class="fw6 text-gold">Grand Total</td>
+        <td class="fw6">{{ by_level|sum(attribute='count') }}</td>
+        <td class="fw6 text-green" style="font-size:14px">{{ inr(by_level|sum(attribute='total')) }}</td>
+      </tr>
+      {% endif %}
+    </table>
+  </div>
+  <div class="card">
+    <div class="card-title">📋 Recent Commissions</div>
+    <table>
+      <tr><th>Earner</th><th>From</th><th>Level</th><th>Amount</th><th>Date</th></tr>
+      {% for c in recent %}
+      <tr>
+        <td>{{ c.earner_mid }}<br><span style="font-size:10px;color:var(--muted)">{{ c.earner_name }}</span></td>
+        <td style="color:var(--muted)">{{ c.from_mid }}</td>
+        <td><span class="b b-gold">L{{ c.level_depth }}</span></td>
+        <td class="text-green fw6">{{ inr(c.amount) }}</td>
+        <td style="color:var(--muted)">{{ c.created_at[:10] }}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="5" style="text-align:center;padding:16px;color:var(--muted)">No commissions yet</td></tr>
+      {% endfor %}
+    </table>
+  </div>
+</div>
+{% endblock %}

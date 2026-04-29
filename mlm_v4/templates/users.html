@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}Admin — Users{% endblock %}
+{% block pg_admin_users %}active{% endblock %}
+{% block topbar %}
+<div class="topbar">
+  <div class="topbar-t">👥 User Management</div>
+  <div class="topbar-r">
+    <form method="GET" style="display:flex;gap:8px;align-items:center">
+      <input name="q" value="{{ q }}" placeholder="Search name/mobile/ID…" style="background:var(--dark3);border:1px solid var(--border);border-radius:7px;padding:7px 12px;color:var(--text);font-size:12px;outline:none;width:200px">
+      <select name="status" style="background:var(--dark3);border:1px solid var(--border);border-radius:7px;padding:7px 10px;color:var(--text);font-size:12px;outline:none">
+        <option value="all" {{ 'selected' if status=='all' }}>All</option>
+        <option value="active" {{ 'selected' if status=='active' }}>Active</option>
+      </select>
+      <button type="submit" class="btn btn-sec" style="padding:7px 14px;font-size:12px">Search</button>
+    </form>
+  </div>
+</div>
+{% endblock %}
+{% block content %}
+<div class="page-title">👥 All Members</div>
+<div class="page-sub">{{ users|length }} members found</div>
+<div class="card">
+  <table>
+    <tr><th>ID</th><th>Name</th><th>Mobile</th><th>Sponsor</th><th>Rank</th><th>Wallet</th><th>Team</th><th>Joined</th><th>Action</th></tr>
+    {% for m in users %}
+    <tr>
+      <td class="text-gold fw6">{{ m.member_id }}</td>
+      <td>{{ m.name }}</td>
+      <td style="color:var(--muted)">{{ m.mobile[:7] }}XXX</td>
+      <td>{{ m.sponsor_mid or '—' }}</td>
+      <td>{{ stars(m.current_rank) or '—' }}</td>
+      <td class="text-green">{{ inr(m.wallet_balance) }}</td>
+      <td style="color:var(--muted)">{{ m.total_team }}</td>
+      <td style="color:var(--muted)">{{ m.created_at[:10] }}</td>
+      <td><a href="/admin/user/{{ m.id }}" class="btn btn-sec" style="padding:5px 10px;font-size:11px">View</a></td>
+    </tr>
+    {% else %}
+    <tr><td colspan="9" style="text-align:center;padding:20px;color:var(--muted)">No members found</td></tr>
+    {% endfor %}
+  </table>
+</div>
+{% endblock %}

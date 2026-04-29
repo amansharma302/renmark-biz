@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Complete Registration — Renmark Biz</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Epilogue:wght@700;800;900&family=Inter:wght@400;600;700&display=swap" rel="stylesheet"/>
+<style>body{font-family:'Inter',sans-serif}.font-epilogue{font-family:'Epilogue',sans-serif}.press:active{transform:scale(0.97)}input:focus,textarea:focus{outline:none;border-color:#bef264}</style>
+</head>
+<body class="min-h-screen bg-gradient-to-br from-emerald-950 to-emerald-800 flex items-center justify-center p-4">
+<div class="w-full max-w-lg">
+  <div class="text-center mb-6">
+    <a href="/" class="text-2xl font-black text-lime-400 font-epilogue">Renmark Biz</a>
+    <p class="text-emerald-200/60 text-sm mt-1">Complete your membership registration</p>
+  </div>
+  <div class="bg-white rounded-3xl p-8 shadow-2xl">
+    <div class="text-center mb-6">
+      <div class="text-4xl mb-2">👤</div>
+      <h2 class="font-epilogue text-2xl font-black text-emerald-900">Welcome, {{ u.name }}!</h2>
+      <p class="text-gray-500 text-sm mt-1">Member ID: <strong class="text-emerald-700">{{ u.member_id }}</strong></p>
+    </div>
+    <div class="bg-lime-50 border border-lime-200 rounded-2xl p-4 mb-6 text-center">
+      <div class="text-gray-500 text-sm">Membership Package</div>
+      <div class="font-black text-3xl text-emerald-800">₹{{ '{:,.0f}'.format(joining_fee) }}</div>
+      <div class="text-xs text-gray-500 mt-1">Includes ₹50,000 Gift Card + MLM Network Access</div>
+    </div>
+
+    <!-- Payment Method Tabs -->
+    <div class="flex gap-2 mb-5">
+      <button onclick="sw('qr')" id="tab-qr" class="flex-1 py-2 rounded-xl text-sm font-bold bg-emerald-800 text-white transition-all">📱 Pay via UPI/QR</button>
+      <button onclick="sw('store')" id="tab-store" class="flex-1 py-2 rounded-xl text-sm font-bold bg-gray-100 text-gray-600 transition-all">🏪 Pay at Store</button>
+    </div>
+
+    <div id="alertErr" class="hidden bg-red-50 border border-red-200 text-red-700 rounded-xl px-4 py-3 text-sm mb-4"></div>
+    <div id="alertSuc" class="hidden bg-lime-50 border border-lime-200 text-emerald-700 rounded-xl px-4 py-3 text-sm mb-4"></div>
+
+    <!-- QR PAYMENT -->
+    <div id="f-qr">
+      <div class="text-center mb-4">
+        <img src="{{ cfg.get('qr_code_url','') }}" class="w-44 h-44 mx-auto rounded-2xl border-4 border-lime-200 shadow-lg">
+        <p class="text-sm font-bold text-emerald-700 mt-2">UPI ID: {{ cfg.get('upi_id','') }}</p>
+        <p class="text-xs text-gray-400">Scan to pay ₹{{ '{:,.0f}'.format(joining_fee) }}</p>
+      </div>
+      <div class="mb-3">
+        <label class="block text-xs font-bold text-gray-500 uppercase tracking-wide mb-1.5">Transaction ID</label>
+        <input id="txnId" placeholder="Enter UTR / Transaction ID" class="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm">
+      </div>
+      <div class="mb-4">
+        <label class="block text-xs font-bold text-gray-500 uppercase tracking-wide mb-1.5">Upload Screenshot (optional)</label>
+        <input type="file" id="screenshot" accept="image/*" class="w-full border border-gray-200 rounded-xl px-4 py-2 text-sm">
+      </div>
+      <button onclick="submitQR()" class="w-full bg-lime-400 hover:bg-lime-300 text-emerald-950 font-black py-3.5 rounded-2xl press transition-all">Submit Payment for Verification</button>
+    </div>
+
+    <!-- STORE PAYMENT -->
+    <div id="f-store" class="hidden">
+      <div class="bg-blue-50 border border-blue-200 rounded-2xl p-4 mb-5 text-center">
+        <div class="text-3xl mb-2">🏪</div>
+        <h3 class="font-bold text-blue-800">Pay at Nearest Store</h3>
+        <p class="text-sm text-blue-600 mt-1">Visit any authorized Renmark Biz store with your <strong>Member ID: {{ u.member_id }}</strong></p>
+        <p class="text-xs text-blue-500 mt-1">Store will collect ₹{{ '{:,.0f}'.format(joining_fee) }} and activate your account</p>
+      </div>
+      <button onclick="submitStore()" class="w-full bg-blue-500 hover:bg-blue-400 text-white font-black py-3.5 rounded-2xl press transition-all">Request Store Payment</button>
+    </div>
+
+    <div class="text-center mt-4">
+      <a href="/logout" class="text-xs text-gray-400 hover:text-gray-600">Logout</a>
+    </div>
+  </div>
+</div>
+<script>
+function sw(t){
+  ['qr','store'].forEach(id=>{
+    document.getElementById('f-'+id).classList.toggle('hidden',id!==t);
+    const tab=document.getElementById('tab-'+id);
+    tab.className='flex-1 py-2 rounded-xl text-sm font-bold transition-all '+(id===t?'bg-emerald-800 text-white':'bg-gray-100 text-gray-600');
+  });
+}
+function showE(m){const e=document.getElementById('alertErr');e.textContent=m;e.classList.remove('hidden');document.getElementById('alertSuc').classList.add('hidden');}
+function showS(m){const e=document.getElementById('alertSuc');e.textContent=m;e.classList.remove('hidden');document.getElementById('alertErr').classList.add('hidden');}
+async function submitQR(){
+  const txnId=document.getElementById('txnId').value.trim();
+  const file=document.getElementById('screenshot').files[0];
+  let screenshot='';
+  if(file){
+    screenshot=await new Promise(r=>{const rd=new FileReader();rd.onload=e=>r(e.target.result);rd.readAsDataURL(file);});
+  }
+  if(!txnId&&!screenshot){showE('Please enter Transaction ID or upload payment screenshot');return;}
+  const res=await fetch('/pay-joining',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({method:'qr',txn_id:txnId,screenshot})});
+  const d=await res.json();
+  if(d.ok)showS('✅ '+d.message);else showE(d.error);
+}
+async function submitStore(){
+  const res=await fetch('/pay-joining',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({method:'store'})});
+  const d=await res.json();
+  if(d.ok)showS('✅ '+d.message);else showE(d.error);
+}
+</script>
+</body>
+</html>

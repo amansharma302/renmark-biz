@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{ p.name }} — Renmark Biz</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Epilogue:wght@700;800&family=Inter:wght@400;600;700&display=swap" rel="stylesheet"/>
+<style>body{font-family:'Inter',sans-serif}.font-epilogue{font-family:'Epilogue',sans-serif}.press:active{transform:scale(0.97)}</style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+<nav class="sticky top-0 z-50 bg-white/80 backdrop-blur border-b border-gray-100">
+  <div class="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between">
+    <a href="/" class="text-xl font-black text-emerald-950 font-epilogue">Renmark Biz</a>
+    <div class="flex items-center gap-4">
+      <a href="/shop" class="text-sm text-gray-600 hover:text-emerald-800">← Shop</a>
+      <a href="/cart" class="text-sm font-bold text-emerald-700">🛒 Cart</a>
+      {% if u %}<a href="/dashboard" class="text-sm font-bold text-emerald-700">👤 {{ u.name.split()[0] }}</a>{% else %}<a href="/login" class="text-sm font-bold text-emerald-700">Login</a>{% endif %}
+    </div>
+  </div>
+</nav>
+<div class="max-w-5xl mx-auto px-6 py-10">
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-10">
+    <div>
+      {% if p.image_url %}<img src="{{ p.image_url }}" class="w-full rounded-3xl shadow-lg object-cover" style="height:420px">
+      {% else %}<div class="w-full h-96 bg-gradient-to-br from-lime-100 to-emerald-100 rounded-3xl flex items-center justify-center text-8xl">🌿</div>{% endif %}
+    </div>
+    <div class="flex flex-col justify-center">
+      {% if p.badge %}<span class="bg-lime-100 text-lime-700 text-xs font-black px-3 py-1 rounded-full inline-block mb-3 w-fit">{{ p.badge }}</span>{% endif %}
+      <h1 class="font-epilogue text-3xl font-black text-emerald-950 mb-2">{{ p.name }}</h1>
+      <div class="flex items-center gap-2 mb-4"><span class="text-yellow-500">⭐</span><span class="font-bold text-sm">{{ p.rating }}</span><span class="text-gray-400 text-xs">| {{ p.category }}</span></div>
+      <p class="text-gray-600 mb-6 leading-relaxed">{{ p.description }}</p>
+      <div class="flex items-baseline gap-3 mb-6">
+        {% if p.original_price and p.original_price > p.price %}<span class="text-gray-400 line-through text-lg">₹{{ '{:,.0f}'.format(p.original_price) }}</span>{% endif %}
+        <span class="text-4xl font-black text-emerald-800">₹{{ '{:,.0f}'.format(p.price) }}</span>
+        {% if p.original_price and p.original_price > p.price %}<span class="bg-lime-100 text-lime-700 text-sm font-bold px-3 py-1 rounded-full">{{ ((1 - p.price/p.original_price)*100)|round|int }}% OFF</span>{% endif %}
+      </div>
+      <div class="flex gap-3">
+        <button onclick="ac({{ p.id }},'{{ p.name }}')" class="flex-1 bg-lime-400 hover:bg-lime-300 text-emerald-950 font-black py-4 rounded-2xl press transition-all">Add to Cart</button>
+        <a href="/cart" class="flex-1 bg-emerald-800 hover:bg-emerald-700 text-white font-black py-4 rounded-2xl text-center transition-all">Buy Now</a>
+      </div>
+    </div>
+  </div>
+  {% if related %}
+  <div class="mt-16">
+    <h2 class="font-epilogue text-2xl font-bold mb-6">Related Products</h2>
+    <div class="grid grid-cols-2 sm:grid-cols-3 gap-5">
+      {% for r in related %}
+      <a href="/product/{{ r.id }}" class="bg-white rounded-2xl p-4 hover:shadow-md transition-all border border-gray-100">
+        {% if r.image_url %}<img src="{{ r.image_url }}" class="w-full h-32 object-cover rounded-xl mb-3">{% else %}<div class="w-full h-32 bg-lime-50 rounded-xl mb-3 flex items-center justify-center text-4xl">🌿</div>{% endif %}
+        <div class="font-bold text-sm">{{ r.name }}</div>
+        <div class="font-black text-emerald-800 mt-1">₹{{ '{:,.0f}'.format(r.price) }}</div>
+      </a>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+</div>
+<div id="toast" class="fixed bottom-5 right-5 bg-emerald-950 text-white px-5 py-2.5 rounded-2xl shadow-xl text-sm font-bold transform translate-y-16 opacity-0 transition-all z-50"></div>
+<script>
+async function ac(id,name){
+  const r=await fetch('/api/cart/add',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({product_id:id,qty:1})});
+  const d=await r.json();
+  if(d.ok){const t=document.getElementById('toast');t.textContent='✅ '+name+' added!';t.classList.remove('translate-y-16','opacity-0');setTimeout(()=>t.classList.add('translate-y-16','opacity-0'),2000);}
+}
+</script>
+</body>
+</html>

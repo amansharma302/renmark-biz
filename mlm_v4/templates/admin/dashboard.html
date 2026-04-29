@@ -1,0 +1,108 @@
+{% extends "admin/base.html" %}
+{% block title %}Admin — Overview{% endblock %}
+{% block pg_admin_dash %}active{% endblock %}
+{% block topbar %}<div class="topbar"><div class="topbar-t">👑 Admin Overview</div><div class="topbar-r"><span style="background:rgba(231,76,60,.15);color:var(--red);padding:4px 10px;border-radius:20px;font-size:11px">Admin Mode</span></div></div>{% endblock %}
+{% block extra_head %}
+<style>
+.modal-bg{display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:500;align-items:center;justify-content:center}
+.modal-bg.show{display:flex}
+.modal{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:28px;width:440px;max-width:95vw}
+.modal-title{font-size:17px;font-weight:700;color:var(--gold);margin-bottom:16px}
+</style>
+{% endblock %}
+{% block content %}
+<div class="page-title">👑 Admin Dashboard</div>
+<div class="page-sub">Complete platform control and analytics</div>
+
+<div class="modal-bg" id="storeModal">
+  <div class="modal">
+    <div class="modal-title">🏪 New Store User Banao</div>
+    <div id="sm-err" class="alert alert-err hidden"></div>
+    <div id="sm-suc" class="alert alert-suc hidden"></div>
+    <div class="fg"><label>Owner Name *</label><input id="sm-name" placeholder="Store owner ka naam"></div>
+    <div class="fg"><label>Mobile Number *</label><input id="sm-mobile" type="tel" maxlength="10" placeholder="10-digit mobile"></div>
+    <div class="fg"><label>Password *</label><input id="sm-pass" type="password" placeholder="Min 6 characters"></div>
+    <div class="fg"><label>Store Name</label><input id="sm-store" placeholder="e.g. Sharma General Store"></div>
+    <div style="display:flex;gap:10px;margin-top:6px">
+      <button class="btn btn-primary" style="flex:1" onclick="createStoreUser()">Create Store User</button>
+      <button class="btn btn-sec" style="flex:1" onclick="document.getElementById('storeModal').classList.remove('show')">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<div class="g4" style="margin-bottom:16px">
+  <div class="stat"><div class="stat-icon">👥</div><div class="stat-lbl">MLM Members</div><div class="stat-val">{{ stats.total_members }}</div><div class="stat-ch">{{ stats.today_joins }} today</div></div>
+  <div class="stat"><div class="stat-icon">🏪</div><div class="stat-lbl">Store Users</div><div class="stat-val">{{ stats.total_stores }}</div></div>
+  <div class="stat"><div class="stat-icon">📦</div><div class="stat-lbl">Products</div><div class="stat-val">{{ stats.total_products }}</div></div>
+  <div class="stat"><div class="stat-icon">⏳</div><div class="stat-lbl">Pending Withdrawals</div><div class="stat-val">{{ stats.pending_wd }}</div></div>
+</div>
+<div class="g4" style="margin-bottom:16px">
+  <div class="stat"><div class="stat-icon">💰</div><div class="stat-lbl">MLM Revenue</div><div class="stat-val">{{ inr(stats.total_revenue) }}</div></div>
+  <div class="stat"><div class="stat-icon">💸</div><div class="stat-lbl">Commissions Paid</div><div class="stat-val">{{ inr(stats.total_commissions) }}</div></div>
+  <div class="stat"><div class="stat-icon">🛒</div><div class="stat-lbl">Today Store Sales</div><div class="stat-val">{{ inr(stats.today_sales or 0) }}</div></div>
+  <div class="stat"><div class="stat-icon">📊</div><div class="stat-lbl">Total Store Sales</div><div class="stat-val">{{ inr(stats.total_sales or 0) }}</div></div>
+</div>
+
+<div class="g2">
+  <div>
+    <div class="card">
+      <div class="card-title">🆕 Recent Joinings</div>
+      {% if recent_joins %}
+      <table>
+        <tr><th>ID</th><th>Name</th><th>Sponsor</th><th>Date</th></tr>
+        {% for m in recent_joins %}
+        <tr><td class="text-gold">{{ m.member_id }}</td><td>{{ m.name }}</td><td>{{ m.sponsor_mid or 'Direct' }}</td><td style="color:var(--muted)">{{ m.created_at[:10] }}</td></tr>
+        {% endfor %}
+      </table>
+      {% else %}
+      <div style="text-align:center;padding:16px;color:var(--muted);font-size:12px">No members yet</div>
+      {% endif %}
+    </div>
+    <div class="card">
+      <div class="card-title">🧾 Recent Bills</div>
+      {% if recent_bills %}
+      <table>
+        <tr><th>Bill No</th><th>Store</th><th>Total</th><th>Cash</th><th>Time</th></tr>
+        {% for b in recent_bills %}
+        <tr><td class="text-gold" style="font-size:11px">{{ b.bill_number }}</td><td>{{ b.store_nm }}</td><td class="fw6">{{ inr(b.total_amount) }}</td><td class="text-green">{{ inr(b.cash_amount) }}</td><td style="color:var(--muted)">{{ b.created_at[11:16] }}</td></tr>
+        {% endfor %}
+      </table>
+      {% else %}
+      <div style="text-align:center;padding:16px;color:var(--muted);font-size:12px">No bills yet</div>
+      {% endif %}
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-title">⚡ Quick Actions</div>
+    <div style="display:flex;flex-direction:column;gap:10px">
+      <button class="btn btn-primary btn-full" onclick="document.getElementById('storeModal').classList.add('show')">🏪 New Store User Banao</button>
+      <a href="/admin/products" class="btn btn-primary btn-full" style="text-align:center;display:block">📦 Products Manage Karo</a>
+      <a href="/admin/sales" class="btn btn-sec btn-full" style="text-align:center;display:block">📈 Sales Report</a>
+      <a href="/admin/withdrawals" class="btn btn-sec btn-full" style="text-align:center;display:block">💸 Withdrawals ({{ stats.pending_wd }})</a>
+      <a href="/admin/users" class="btn btn-sec btn-full" style="text-align:center;display:block">👥 All Users</a>
+      <a href="/admin/commissions" class="btn btn-sec btn-full" style="text-align:center;display:block">💰 Commission Report</a>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+async function createStoreUser(){
+  const d=await post('/admin/create_store_user',{
+    name:document.getElementById('sm-name').value.trim(),
+    mobile:document.getElementById('sm-mobile').value.trim(),
+    password:document.getElementById('sm-pass').value,
+    store_name:document.getElementById('sm-store').value.trim(),
+  });
+  if(d.ok){
+    document.getElementById('sm-suc').textContent='Store user created! ID: '+d.member_id;
+    document.getElementById('sm-suc').classList.remove('hidden');
+    document.getElementById('sm-err').classList.add('hidden');
+    setTimeout(()=>location.reload(),2000);
+  } else {
+    document.getElementById('sm-err').textContent=d.error;
+    document.getElementById('sm-err').classList.remove('hidden');
+  }
+}
+</script>
+{% endblock %}

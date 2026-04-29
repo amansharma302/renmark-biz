@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% block title %}User Detail{% endblock %}
+{% block topbar %}<div class="topbar"><div class="topbar-t">👤 User Detail</div><div class="topbar-r"><a href="/admin/users" class="btn btn-sec" style="padding:6px 14px;font-size:11px">← Back</a></div></div>{% endblock %}
+{% block content %}
+<div class="page-title">{{ u.name }}</div>
+<div class="page-sub">{{ u.member_id }} | Joined: {{ u.created_at[:10] }}</div>
+
+<div class="g3" style="margin-bottom:16px">
+  <div class="stat"><div class="stat-icon">👛</div><div class="stat-lbl">Wallet Balance</div><div class="stat-val">{{ inr(u.wallet_balance) }}</div></div>
+  <div class="stat"><div class="stat-icon">💰</div><div class="stat-lbl">Total Earned</div><div class="stat-val">{{ inr(u.total_earned) }}</div></div>
+  <div class="stat"><div class="stat-icon">💸</div><div class="stat-lbl">Withdrawn</div><div class="stat-val">{{ inr(u.total_withdrawn) }}</div></div>
+</div>
+
+<div class="g2">
+  <div>
+    <div class="card">
+      <div class="card-title">ℹ️ Profile</div>
+      <table>
+        <tr><td style="color:var(--muted)">Mobile</td><td>{{ u.mobile }}</td></tr>
+        <tr><td style="color:var(--muted)">Email</td><td>{{ u.email or '—' }}</td></tr>
+        <tr><td style="color:var(--muted)">Rank</td><td>{{ stars(u.current_rank) }} {{ u.current_rank ~ ' Star' if u.current_rank else 'New' }}</td></tr>
+        <tr><td style="color:var(--muted)">Direct Joins</td><td>{{ u.direct_count }}</td></tr>
+        <tr><td style="color:var(--muted)">Total Team</td><td>{{ u.total_team }}</td></tr>
+        <tr><td style="color:var(--muted)">Last Login</td><td>{{ u.last_login or 'Never' }}</td></tr>
+        {% if card %}
+        <tr><td style="color:var(--muted)">Gift Card</td><td class="text-gold">{{ inr(card.current_balance) }} / {{ inr(card.original_value) }}</td></tr>
+        {% endif %}
+      </table>
+    </div>
+    <div class="card">
+      <div class="card-title">⚙️ Admin Wallet Adjustment</div>
+      <div id="adj-msg" class="alert hidden"></div>
+      <div class="fg"><label>Amount (₹)</label><input type="number" id="adjAmt" placeholder="Amount"></div>
+      <div class="fg"><label>Note</label><input id="adjNote" placeholder="Reason for adjustment"></div>
+      <div style="display:flex;gap:8px;margin-top:6px">
+        <button class="btn btn-primary" style="flex:1" onclick="adjustWallet('credit')">+ Credit</button>
+        <button class="btn btn-sec" style="flex:1" onclick="adjustWallet('debit')">- Debit</button>
+      </div>
+    </div>
+  </div>
+  <div>
+    <div class="card">
+      <div class="card-title">📋 Recent Transactions</div>
+      <table>
+        <tr><th>Date</th><th>Type</th><th>Amount</th><th>Balance</th></tr>
+        {% for tx in txs %}
+        <tr>
+          <td style="color:var(--muted)">{{ tx.created_at[:10] }}</td>
+          <td>{% if tx.type=='credit' %}<span class="b b-green">+</span>{% else %}<span class="b b-red">-</span>{% endif %}</td>
+          <td class="{{ 'text-green' if tx.type=='credit' else 'text-red' }} fw6">{{ inr(tx.amount) }}</td>
+          <td style="color:var(--muted)">{{ inr(tx.balance_after) }}</td>
+        </tr>
+        {% endfor %}
+      </table>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-title">💰 Commission History</div>
+  <table>
+    <tr><th>Date</th><th>From Member</th><th>Level</th><th>Amount</th></tr>
+    {% for c in comms %}
+    <tr>
+      <td style="color:var(--muted)">{{ c.created_at[:10] }}</td>
+      <td>{{ c.from_mid }}</td>
+      <td><span class="b b-gold">L{{ c.level_depth }}</span></td>
+      <td class="text-green fw6">{{ inr(c.amount) }}</td>
+    </tr>
+    {% else %}
+    <tr><td colspan="4" style="text-align:center;padding:14px;color:var(--muted)">No commissions</td></tr>
+    {% endfor %}
+  </table>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+const UID = {{ u.id }};
+async function adjustWallet(action){
+  const amt=parseFloat(document.getElementById('adjAmt').value)||0;
+  const note=document.getElementById('adjNote').value.trim();
+  if(amt<=0){alert('Amount enter karein');return;}
+  const d=await post('/admin/adjust_wallet',{user_id:UID,amount:amt,action,note});
+  const el=document.getElementById('adj-msg');
+  el.className='alert '+(d.ok?'alert-suc':'alert-err');
+  el.textContent=d.ok?'Done! Refreshing...':d.error;
+  el.classList.remove('hidden');
+  if(d.ok) setTimeout(()=>location.reload(),1500);
+}
+</script>
+{% endblock %}

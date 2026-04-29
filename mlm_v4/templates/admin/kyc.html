@@ -1,0 +1,42 @@
+{% extends "admin/base.html" %}
+{% block title %}KYC Verification{% endblock %}
+{% block pg_kyc %}active{% endblock %}
+{% block content %}
+<div class="page-title">KYC Verification</div>
+<div class="page-sub">Review and approve member KYC documents</div>
+<div id="alertSuc" class="hidden alert alert-suc">✅ Done</div>
+<table>
+  <thead><tr><th>ID</th><th>Member</th><th>Name</th><th>Mobile</th><th>Doc Type</th><th>Status</th><th>Submitted</th><th>Actions</th></tr></thead>
+  <tbody>
+  {% for d in docs %}
+  <tr>
+    <td>#{{ d.id }}</td>
+    <td><span class="b b-gold">{{ d.member_id }}</span></td>
+    <td class="fw6">{{ d.name }}</td>
+    <td>{{ d.mobile }}</td>
+    <td>{{ d.doc_type or '—' }}</td>
+    <td><span class="b {% if d.status=='approved' %}b-green{% elif d.status=='rejected' %}b-red{% else %}b-gold{% endif %}">{{ d.status|capitalize }}</span></td>
+    <td style="font-size:11px;color:var(--muted)">{{ d.submitted_at[:16] }}</td>
+    <td>
+      {% if d.status=='pending' %}
+      <div style="display:flex;gap:6px">
+        <button onclick="act({{ d.id }},'approve')" class="btn btn-green" style="padding:5px 10px;font-size:11px">✓ Approve</button>
+        <button onclick="act({{ d.id }},'reject')" class="btn btn-red" style="padding:5px 10px;font-size:11px">✗ Reject</button>
+      </div>
+      {% endif %}
+    </td>
+  </tr>
+  {% else %}
+  <tr><td colspan="8" style="text-align:center;padding:30px;color:var(--muted)">No KYC submissions yet</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+<script>
+async function act(id,action){
+  let note='';
+  if(action==='reject'){note=prompt('Rejection reason:','');if(note===null)return;}
+  const d=await post('/admin/kyc',{kyc_id:id,action,note});
+  if(d.ok){document.getElementById('alertSuc').classList.remove('hidden');setTimeout(()=>location.reload(),1000);}
+}
+</script>
+{% endblock %}

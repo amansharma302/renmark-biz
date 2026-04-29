@@ -1,0 +1,91 @@
+{% extends "admin/base.html" %}
+{% block title %}Members{% endblock %}
+{% block pg_au %}active{% endblock %}
+{% block content %}
+<div class="page-title">Members</div>
+<div class="page-sub">All registered users — search, filter, and manage</div>
+
+<div id="alertSuc" class="hidden alert alert-suc">✅ <span id="aMsg"></span></div>
+<div id="alertErr" class="hidden alert alert-err">❌ <span id="aErr"></span></div>
+
+<div style="display:flex;gap:10px;margin-bottom:16px;flex-wrap:wrap">
+  <form method="GET" style="display:flex;gap:8px;flex:1">
+    <input name="q" value="{{ q }}" placeholder="Search by name, mobile, member ID..." class="fg" style="flex:1;margin:0;background:var(--dark3);border:1px solid var(--border);border-radius:8px;padding:8px 12px;color:var(--text);font-size:13px;outline:none">
+    <select name="role" class="fg" style="margin:0;background:var(--dark3);border:1px solid var(--border);border-radius:8px;padding:8px 12px;color:var(--text);font-size:13px;outline:none">
+      <option value="all" {% if role=='all' %}selected{% endif %}>All Roles</option>
+      <option value="member" {% if role=='member' %}selected{% endif %}>Members</option>
+      <option value="store" {% if role=='store' %}selected{% endif %}>Store Users</option>
+    </select>
+    <button type="submit" class="btn btn-primary">Search</button>
+  </form>
+  <button onclick="document.getElementById('storeModal').classList.remove('hidden')" class="btn btn-sec">+ New Store User</button>
+</div>
+
+<div class="card" style="padding:0;overflow:hidden">
+  <table>
+    <thead><tr>
+      <th>Member ID</th><th>Name</th><th>Mobile</th><th>Sponsor</th>
+      <th>Wallet</th><th>Directs</th><th>Rank</th><th>Status</th><th>Joined</th><th>Actions</th>
+    </tr></thead>
+    <tbody>
+    {% for u2 in users %}
+    <tr>
+      <td><span class="b b-gold">{{ u2.member_id }}</span></td>
+      <td class="fw6">{{ u2.name }}</td>
+      <td>{{ u2.mobile }}</td>
+      <td style="font-size:11px;color:var(--muted)">{{ u2.sponsor_mid or '—' }}</td>
+      <td class="text-gold">{{ inr(u2.wallet_balance) }}</td>
+      <td>{{ u2.direct_count }}</td>
+      <td>{{ ('⭐'*u2.current_rank) if u2.current_rank else '—' }}</td>
+      <td>
+        {% if u2.role=='store' %}<span class="b b-blue">Store</span>
+        {% elif u2.package_approved %}<span class="b b-green">Active</span>
+        {% elif u2.package_paid %}<span class="b b-gold">Pending</span>
+        {% else %}<span class="b b-muted">Unqualified</span>{% endif %}
+      </td>
+      <td style="font-size:11px;color:var(--muted)">{{ u2.created_at[:10] }}</td>
+      <td style="display:flex;gap:4px;flex-wrap:wrap">
+        <a href="/admin/user/{{ u2.id }}" class="btn btn-sec" style="padding:4px 8px;font-size:10px">View</a>
+        {% if not u2.package_approved and u2.role=='member' %}
+        <button onclick="freeQualify({{ u2.id }},'{{ u2.name }}')" class="btn btn-green" style="padding:4px 8px;font-size:10px">Free Qualify</button>
+        {% endif %}
+      </td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<!-- Create Store User Modal -->
+<div id="storeModal" class="hidden modal-overlay">
+  <div class="modal">
+    <div class="modal-title">Create Store User</div>
+    <div id="storeAlert" class="hidden alert alert-suc"></div>
+    <div class="fg"><label>Full Name *</label><input id="sn" placeholder="Store owner name"></div>
+    <div class="fg"><label>Mobile Number *</label><input id="sm" type="tel" maxlength="10" placeholder="10-digit mobile"></div>
+    <div class="fg"><label>Password *</label><input id="sp" type="password" placeholder="Set password"></div>
+    <div class="fg"><label>Store Name</label><input id="ss" placeholder="e.g. Sharma Medical Store"></div>
+    <div style="display:flex;gap:8px;margin-top:4px">
+      <button onclick="createStore()" class="btn btn-primary flex-1" style="justify-content:center">Create Store User</button>
+      <button onclick="document.getElementById('storeModal').classList.add('hidden')" class="btn btn-sec">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<script>
+async function freeQualify(uid,name){
+  if(!confirm('Free qualify '+name+'? They will be activated WITHOUT firing commissions to uplines.'))return;
+  const d=await post('/admin/qualify_member',{user_id:uid});
+  if(d.ok){document.getElementById('aMsg').textContent=d.message;document.getElementById('alertSuc').classList.remove('hidden');setTimeout(()=>location.reload(),1500);}
+  else{document.getElementById('aErr').textContent=d.error;document.getElementById('alertErr').classList.remove('hidden');}
+}
+async function createStore(){
+  const d=await post('/admin/create_store_user',{name:document.getElementById('sn').value,mobile:document.getElementById('sm').value,password:document.getElementById('sp').value,store_name:document.getElementById('ss').value});
+  const el=document.getElementById('storeAlert');
+  el.textContent=d.ok?'✅ Store user created — ID: '+d.member_id:'❌ '+d.error;
+  el.className='alert '+(d.ok?'alert-suc':'alert-err');
+  el.classList.remove('hidden');
+  if(d.ok)setTimeout(()=>location.reload(),1500);
+}
+</script>
+{% endblock %}

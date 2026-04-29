@@ -1,0 +1,62 @@
+{% extends "admin/base.html" %}
+{% block title %}Notices{% endblock %}
+{% block pg_notices %}active{% endblock %}
+{% block content %}
+<div class="page-title">Notices & Announcements</div>
+<div class="page-sub">Publish notices visible to all members on their dashboard</div>
+
+<div class="card">
+  <div class="card-title">Add New Notice</div>
+  <div id="alertSuc" class="hidden alert alert-suc">✅ Notice published</div>
+  <div class="g2">
+    <div>
+      <div class="fg"><label>Title *</label><input id="ntitle" placeholder="Notice title"></div>
+      <div class="fg"><label>Body</label><textarea id="nbody" rows="3" placeholder="Detailed message (optional)"></textarea></div>
+    </div>
+    <div>
+      <div class="fg"><label>Type</label>
+        <select id="ntype">
+          <option value="info">ℹ️ Info</option>
+          <option value="success">✅ Success</option>
+          <option value="warning">⚠️ Warning</option>
+          <option value="alert">🔴 Alert</option>
+        </select>
+      </div>
+      <button onclick="addNotice()" class="btn btn-primary btn-full" style="margin-top:8px">Publish Notice</button>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-title">All Notices</div>
+  <table>
+    <thead><tr><th>ID</th><th>Title</th><th>Body</th><th>Type</th><th>Status</th><th>Date</th><th>Actions</th></tr></thead>
+    <tbody>
+    {% for n in notices %}
+    <tr>
+      <td>#{{ n.id }}</td>
+      <td class="fw6">{{ n.title }}</td>
+      <td style="font-size:11px;color:var(--muted)">{{ n.body[:80] if n.body else '—' }}</td>
+      <td><span class="b {% if n.type=='info' %}b-blue{% elif n.type=='success' %}b-green{% elif n.type=='warning' %}b-gold{% else %}b-red{% endif %}">{{ n.type|upper }}</span></td>
+      <td><span class="b {% if n.is_active %}b-green{% else %}b-muted{% endif %}">{{ 'Active' if n.is_active else 'Hidden' }}</span></td>
+      <td style="font-size:11px;color:var(--muted)">{{ n.created_at[:16] }}</td>
+      <td style="display:flex;gap:6px">
+        <button onclick="toggle({{ n.id }})" class="btn btn-sec" style="padding:4px 8px;font-size:11px">Toggle</button>
+        <button onclick="del({{ n.id }})" class="btn btn-red" style="padding:4px 8px;font-size:11px">Delete</button>
+      </td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+<script>
+async function addNotice(){
+  const t=document.getElementById('ntitle').value.trim();
+  if(!t)return alert('Title is required');
+  const d=await post('/admin/notices',{action:'add',title:t,body:document.getElementById('nbody').value,type:document.getElementById('ntype').value});
+  if(d.ok){document.getElementById('alertSuc').classList.remove('hidden');setTimeout(()=>location.reload(),1000);}
+}
+async function toggle(id){const d=await post('/admin/notices',{action:'toggle',id});if(d.ok)location.reload();}
+async function del(id){if(!confirm('Delete this notice?'))return;const d=await post('/admin/notices',{action:'delete',id});if(d.ok)location.reload();}
+</script>
+{% endblock %}

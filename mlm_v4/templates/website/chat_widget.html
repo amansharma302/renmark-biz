@@ -1,0 +1,337 @@
+<!-- RENMARK WELLNESS AI CHAT WIDGET -->
+
+<style>
+/* FLOATING BUTTON */
+.rw-fab{position:fixed;bottom:24px;right:24px;z-index:9999;cursor:pointer}
+.rw-fab-btn{width:60px;height:60px;background:linear-gradient(135deg,#1C3A2A,#4A7C59);border-radius:50%;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 24px rgba(28,58,42,0.4);border:none;cursor:pointer;transition:all 0.3s;position:relative}
+.rw-fab-btn:hover{transform:scale(1.1);box-shadow:0 6px 32px rgba(28,58,42,0.5)}
+.rw-fab-btn svg{width:28px;height:28px;fill:white;transition:all 0.3s}
+.rw-fab-badge{position:absolute;top:-4px;right:-4px;width:18px;height:18px;background:#C9993A;border-radius:50%;border:2px solid white;animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.2)}}
+.rw-fab-label{position:absolute;right:70px;top:50%;transform:translateY(-50%);background:#1C3A2A;color:white;padding:6px 14px;border-radius:20px;font-size:12px;font-weight:600;white-space:nowrap;font-family:'DM Sans',sans-serif;box-shadow:0 2px 12px rgba(0,0,0,0.2);opacity:0;pointer-events:none;transition:opacity 0.3s}
+.rw-fab:hover .rw-fab-label{opacity:1}
+
+/* CHAT PANEL */
+.rw-panel{position:fixed;bottom:96px;right:24px;z-index:9998;width:380px;height:580px;background:#FBF7F0;border-radius:24px;box-shadow:0 20px 60px rgba(28,58,42,0.2);display:flex;flex-direction:column;overflow:hidden;transform:scale(0) translateY(20px);transform-origin:bottom right;opacity:0;transition:all 0.3s cubic-bezier(0.34,1.56,0.64,1);pointer-events:none;font-family:'DM Sans',sans-serif}
+.rw-panel.open{transform:scale(1) translateY(0);opacity:1;pointer-events:all}
+.rw-panel-header{background:#1C3A2A;padding:14px 16px;display:flex;align-items:center;gap:10px;flex-shrink:0}
+.rw-panel-avatar{width:36px;height:36px;background:#C9993A;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0}
+.rw-panel-info h3{color:white;font-size:14px;font-weight:700;font-family:'Playfair Display',serif}
+.rw-panel-info p{color:rgba(255,255,255,0.5);font-size:10px;margin-top:1px}
+.rw-panel-close{margin-left:auto;background:rgba(255,255,255,0.1);border:none;color:white;width:28px;height:28px;border-radius:50%;cursor:pointer;font-size:16px;display:flex;align-items:center;justify-content:center;transition:background 0.2s}
+.rw-panel-close:hover{background:rgba(255,255,255,0.2)}
+.rw-lang-bar{display:flex;gap:4px;padding:8px 14px;background:#1C3A2A;justify-content:center;flex-shrink:0}
+.rw-lang-btn{background:rgba(255,255,255,0.08);color:rgba(255,255,255,0.5);border:1px solid rgba(255,255,255,0.1);padding:3px 10px;border-radius:12px;font-size:10px;cursor:pointer;transition:all 0.2s;font-family:'DM Sans',sans-serif}
+.rw-lang-btn.active{background:#C9993A;color:#1C3A2A;border-color:#C9993A;font-weight:600}
+.rw-progress{height:2px;background:rgba(201,153,58,0.2);flex-shrink:0}
+.rw-progress-fill{height:100%;background:#C9993A;transition:width 0.5s}
+.rw-chat{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:12px;scroll-behavior:smooth}
+.rw-chat::-webkit-scrollbar{width:3px}
+.rw-chat::-webkit-scrollbar-thumb{background:rgba(28,58,42,0.15);border-radius:2px}
+.rw-msg{display:flex;gap:8px;animation:rwFadeUp 0.3s ease}
+@keyframes rwFadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.rw-msg.user{flex-direction:row-reverse}
+.rw-msg-av{width:28px;height:28px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:13px}
+.rw-msg.ai .rw-msg-av{background:#1C3A2A}
+.rw-msg.user .rw-msg-av{background:#C9993A}
+.rw-bubble{max-width:82%;padding:10px 13px;border-radius:16px;font-size:12px;line-height:1.6}
+.rw-msg.ai .rw-bubble{background:white;color:#2A2A2A;border-bottom-left-radius:3px;box-shadow:0 2px 12px rgba(28,58,42,0.08)}
+.rw-msg.user .rw-bubble{background:#1C3A2A;color:white;border-bottom-right-radius:3px}
+.rw-name{font-size:9px;font-weight:600;margin-bottom:3px;opacity:0.5;letter-spacing:0.5px}
+.rw-opts{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.rw-opt{background:#F5EDE3;border:1.5px solid #F0D5A0;color:#1C3A2A;padding:5px 11px;border-radius:16px;font-size:11px;font-weight:500;cursor:pointer;transition:all 0.2s;font-family:'DM Sans',sans-serif}
+.rw-opt:hover{background:#C9993A;color:white;border-color:#C9993A}
+.rw-prods{display:flex;gap:8px;overflow-x:auto;padding:4px 0;scrollbar-width:none;margin-top:6px}
+.rw-prods::-webkit-scrollbar{display:none}
+.rw-prod{background:white;border:1px solid rgba(201,153,58,0.2);border-radius:12px;padding:10px;min-width:120px;flex-shrink:0;box-shadow:0 2px 8px rgba(28,58,42,0.06)}
+.rw-prod .pe{font-size:22px;margin-bottom:4px}
+.rw-prod .pn{font-size:11px;font-weight:700;color:#1C3A2A;margin-bottom:2px}
+.rw-prod .pd{font-size:9px;color:#7A7A7A;line-height:1.3;margin-bottom:4px}
+.rw-prod .pp{font-size:11px;font-weight:600;color:#C9993A}
+.rw-typing{display:flex;gap:4px;padding:10px 13px;background:white;border-radius:16px;border-bottom-left-radius:3px;width:fit-content;box-shadow:0 2px 8px rgba(28,58,42,0.08)}
+.rw-typing span{width:6px;height:6px;background:#4A7C59;border-radius:50%;animation:rwBounce 1.2s infinite}
+.rw-typing span:nth-child(2){animation-delay:0.2s}
+.rw-typing span:nth-child(3){animation-delay:0.4s}
+@keyframes rwBounce{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-5px)}}
+.rw-input-area{padding:12px 14px;background:white;border-top:1px solid rgba(28,58,42,0.06);flex-shrink:0}
+.rw-input-row{display:flex;gap:8px;align-items:flex-end}
+.rw-input{flex:1;background:#F5EDE3;border:1.5px solid transparent;border-radius:20px;padding:9px 14px;font-size:12px;font-family:'DM Sans',sans-serif;color:#2A2A2A;outline:none;resize:none;max-height:80px;transition:border-color 0.2s;line-height:1.4}
+.rw-input:focus{border-color:#4A7C59;background:white}
+.rw-input::placeholder{color:#7A7A7A}
+.rw-send{width:36px;height:36px;background:#1C3A2A;border:none;border-radius:50%;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all 0.2s;flex-shrink:0}
+.rw-send:hover{background:#4A7C59;transform:scale(1.05)}
+.rw-send svg{width:15px;height:15px;fill:white}
+/* User profile card in chat */
+.rw-user-card{background:linear-gradient(135deg,#1C3A2A,#4A7C59);border-radius:12px;padding:10px 12px;margin-bottom:4px;color:white}
+.rw-user-card .uname{font-size:13px;font-weight:700;font-family:'Playfair Display',serif}
+.rw-user-card .uinfo{font-size:10px;opacity:0.7;margin-top:2px}
+.rw-user-card .ubadge{display:inline-block;background:rgba(201,153,58,0.3);border:1px solid #C9993A;color:#C9993A;font-size:9px;padding:2px 7px;border-radius:8px;margin-top:4px;font-weight:600}
+</style>
+
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+
+<!-- FLOATING BUTTON -->
+<div class="rw-fab" id="rwFab">
+  <div class="rw-fab-label">💬 Wellness AI</div>
+  <button class="rw-fab-btn" onclick="rwToggle()" aria-label="Open Wellness Chat">
+    <svg viewBox="0 0 24 24" id="rwFabIcon"><path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-2 12H6v-2h12v2zm0-3H6V9h12v2zm0-3H6V6h12v2z"/></svg>
+    <div class="rw-fab-badge"></div>
+  </button>
+</div>
+
+<!-- CHAT PANEL -->
+<div class="rw-panel" id="rwPanel">
+  <div class="rw-panel-header">
+    <div class="rw-panel-avatar">🌿</div>
+    <div class="rw-panel-info">
+      <h3>Renmark Wellness AI</h3>
+      <p id="rwStatusText">Your personal health companion</p>
+    </div>
+    <button class="rw-panel-close" onclick="rwToggle()">✕</button>
+  </div>
+  <div class="rw-lang-bar">
+    <button class="rw-lang-btn active" onclick="rwSetLang('en',this)">English</button>
+    <button class="rw-lang-btn" onclick="rwSetLang('hi',this)">हिंदी</button>
+    <button class="rw-lang-btn" onclick="rwSetLang('ne',this)">नेपाली</button>
+  </div>
+  <div class="rw-progress"><div class="rw-progress-fill" id="rwProgress" style="width:0%"></div></div>
+  <div class="rw-chat" id="rwChat"></div>
+  <div class="rw-input-area">
+    <div class="rw-input-row">
+      <textarea class="rw-input" id="rwInput" rows="1" placeholder="Type your message..." onkeydown="rwHandleKey(event)" oninput="rwAutoResize(this)"></textarea>
+      <button class="rw-send" onclick="rwSend()">
+        <svg viewBox="0 0 24 24"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
+      </button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  const PRODS = [
+    {e:"🌿",n:"Ashwagandha Plus",d:"Stress relief & immunity",p:"₹599",u:"1 capsule twice daily with warm milk",t:["stress","sleep","immunity","energy","anxiety"]},
+    {e:"✨",n:"Kesar Glow Serum",d:"Saffron brightening serum",p:"₹899",u:"2-3 drops nightly on clean skin",t:["skin","glow","brightening","acne","face","dark spots"]},
+    {e:"🧴",n:"Active Hair Oil",d:"Onion+Kesar for hair density",p:"₹649",u:"Massage 2x/week, leave 2 hours",t:["hair","hairfall","growth","scalp","baldness"]},
+    {e:"🍃",n:"Aloe Vera Gel",d:"Deep hydration & glass skin",p:"₹349",u:"Apply after cleansing as moisturizer",t:["skin","hydration","dry","oily","sensitive"]},
+    {e:"💊",n:"Vitamin C Radiance",d:"Kakadu Plum for immunity",p:"₹799",u:"1 capsule daily after breakfast",t:["immunity","skin","fatigue","vitamin","infection"]},
+    {e:"🍵",n:"Detox Green Tea",d:"Himalayan herbs cleanse",p:"₹299",u:"1-2 cups morning & evening",t:["detox","weightloss","digestion","bloating","slim"]},
+    {e:"🛡️",n:"Shield Immunity+",d:"Ashwagandha & Zinc blend",p:"₹549",u:"1 tablet in water daily",t:["immunity","cold","sick","protection","seasonal"]},
+    {e:"🔥",n:"Fat Burn Kadha",d:"Metabolism booster",p:"₹399",u:"1 cup 30 min before meals",t:["weightloss","fat","metabolism","fitness","obesity"]},
+  ];
+
+  let rwOpen = false;
+  let rwLang = 'en';
+  let rwHistory = [];
+  let rwProfile = {};
+  let rwTyping = false;
+  let rwStep = 0;
+  let rwStarted = false;
+
+  // Get logged in user data if available
+  const rwUser = window.LOGGED_IN_USER || null;
+
+  window.rwToggle = function(){
+    rwOpen = !rwOpen;
+    document.getElementById('rwPanel').classList.toggle('open', rwOpen);
+    const icon = document.getElementById('rwFabIcon');
+    icon.innerHTML = rwOpen
+      ? '<path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/>'
+      : '<path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-2 12H6v-2h12v2zm0-3H6V9h12v2zm0-3H6V6h12v2z"/>';
+    document.querySelector('.rw-fab-badge').style.display = rwOpen ? 'none' : 'block';
+    if(rwOpen && !rwStarted){ rwStarted=true; setTimeout(rwWelcome, 400); }
+    if(rwOpen) setTimeout(()=>document.getElementById('rwChat').scrollTo(0,99999),100);
+  };
+
+  window.rwSetLang = function(l, btn){
+    rwLang = l;
+    document.querySelectorAll('.rw-lang-btn').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+  };
+
+  window.rwHandleKey = function(e){
+    if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();rwSend();}
+  };
+
+  window.rwAutoResize = function(el){
+    el.style.height='auto';
+    el.style.height=Math.min(el.scrollHeight,80)+'px';
+  };
+
+  window.rwSelectOpt = function(text){
+    document.getElementById('rwInput').value=text;
+    rwSend();
+  };
+
+  function rwAddMsg(html, opts=[], prods=[], isUser=false){
+    const chat=document.getElementById('rwChat');
+    const div=document.createElement('div');
+    div.className='rw-msg '+(isUser?'user':'ai');
+    const name = isUser ? (rwProfile.name||'You') : 'Renmark AI';
+    const av = isUser ? '👤' : '🌿';
+    
+    let optsHTML='';
+    if(opts.length) optsHTML=`<div class="rw-opts">${opts.map(o=>`<button class="rw-opt" onclick="rwSelectOpt('${o}')">${o}</button>`).join('')}</div>`;
+    
+    let prodsHTML='';
+    if(prods.length) prodsHTML=`<div class="rw-prods">${prods.map(p=>`<div class="rw-prod"><div class="pe">${p.e}</div><div class="pn">${p.n}</div><div class="pd">${p.u}</div><div class="pp">${p.p}</div></div>`).join('')}</div>`;
+    
+    div.innerHTML=`<div class="rw-msg-av">${av}</div><div style="max-width:85%"><div class="rw-name" style="${isUser?'text-align:right':''}">${name}</div><div class="rw-bubble">${html}${optsHTML}${prodsHTML}</div></div>`;
+    chat.appendChild(div);
+    chat.scrollTop=chat.scrollHeight;
+  }
+
+  function rwShowTyping(){
+    const chat=document.getElementById('rwChat');
+    const d=document.createElement('div');
+    d.className='rw-msg ai';d.id='rwTyping';
+    d.innerHTML='<div class="rw-msg-av">🌿</div><div class="rw-typing"><span></span><span></span><span></span></div>';
+    chat.appendChild(d);chat.scrollTop=chat.scrollHeight;rwTyping=true;
+  }
+
+  function rwHideTyping(){
+    const el=document.getElementById('rwTyping');
+    if(el)el.remove();rwTyping=false;
+  }
+
+  function rwUpdateProgress(){
+    document.getElementById('rwProgress').style.width=Math.min((rwStep/4)*100,100)+'%';
+  }
+
+  function rwWelcome(){
+    if(rwUser){
+      // Logged in user - personalized welcome
+      rwProfile = {
+        name: rwUser.name,
+        member_id: rwUser.member_id,
+        rank: rwUser.rank,
+        wallet: rwUser.wallet,
+        team: rwUser.team,
+        direct: rwUser.direct,
+        card_balance: rwUser.card_balance,
+        kyc_status: rwUser.kyc_status,
+        package_approved: rwUser.package_approved
+      };
+      document.getElementById('rwStatusText').textContent = 'Hi, ' + rwUser.name + '!';
+      rwStep=2; rwUpdateProgress();
+      
+      // Show user card + personalized greeting
+      const cardHTML = `<div class="rw-user-card">
+        <div class="uname">👤 ${rwUser.name}</div>
+        <div class="uinfo">ID: ${rwUser.member_id} | Team: ${rwUser.team || 0} members</div>
+        ${rwUser.package_approved ? '<div class="ubadge">✓ ACTIVE MEMBER</div>' : '<div class="ubadge" style="border-color:#ff9f9f;color:#ff9f9f">⚠ UNQUALIFIED</div>'}
+      </div>`;
+      
+      rwAddMsg(cardHTML + `Welcome back, <strong>${rwUser.name}</strong>! 🌿<br><br>I know you already — I'm here for whatever you need today. What can I help you with?`,
+        ['💊 My supplement plan','💰 My earnings & wallet','👥 My team info','🌿 Skin & hair routine','❓ Software help']);
+    } else {
+      // New visitor
+      rwStep=0; rwUpdateProgress();
+      rwAddMsg(`🌿 <strong>Welcome to Renmark Wellness!</strong><br><br>I'm your personal AI health advisor. I can help you find the perfect herbal supplements & routines, or answer any questions about our platform.<br><br>Are you a member or a new visitor?`,
+        ['🆕 New here — get my wellness plan','🔐 I\'m a member — Login first','💬 Just have a question']);
+    }
+  }
+
+  window.rwSend = async function(){
+    const input=document.getElementById('rwInput');
+    const text=input.value.trim();
+    if(!text||rwTyping)return;
+    input.value='';input.style.height='auto';
+    rwAddMsg(text,[],[],true);
+    rwHistory.push({role:'user',content:text});
+    rwShowTyping();
+
+    // Build system prompt with user context
+    const userContext = rwUser ? `
+LOGGED IN USER DETAILS:
+- Name: ${rwUser.name}
+- Member ID: ${rwUser.member_id}
+- Wallet Balance: ₹${rwUser.wallet}
+- Gift Card Balance: ₹${rwUser.card_balance || 0}
+- Team Size: ${rwUser.team || 0} members
+- Direct Referrals: ${rwUser.direct || 0}
+- Current Rank: ${rwUser.rank || 'New Member'}
+- Account Status: ${rwUser.package_approved ? 'Active' : 'Unqualified — needs ₹8000 package'}
+- KYC Status: ${rwUser.kyc_status || 'pending'}
+
+WHEN USER ASKS ABOUT THEIR ACCOUNT:
+- Wallet/earnings: Explain their balance is ₹${rwUser.wallet} — admin generates payouts periodically
+- Team: They have ${rwUser.team} total team members, ${rwUser.direct} direct referrals
+- Gift card: ₹${rwUser.card_balance || 0} balance usable at authorized stores (50% max per bill)
+- Commissions: Level 1=₹2000, Level 2-3=₹500, Level 4+=₹300 (infinity, unlimited levels)
+- Transactions appearing in wallet are commission income from their MLM downline joining
+` : 'USER IS NOT LOGGED IN — treat as new visitor.';
+
+    const systemPrompt = `You are Renmark Wellness AI — a warm, expert herbal wellness advisor for Renmark Biz MLM wellness brand. You speak with ${rwUser ? rwUser.name : 'the user'} directly.
+
+${userContext}
+
+PRODUCTS:
+${PRODS.map(p=>`- ${p.n}: ${p.d}. Usage: ${p.u}. Price: ${p.p}`).join('\n')}
+
+USER PROFILE: ${JSON.stringify(rwProfile)}
+
+RULES:
+1. Answer in the SAME language as the user (English/Hindi/Nepali)
+2. Be warm, personal, call them by name (${rwUser?.name || 'friend'})
+3. For health questions: recommend specific Renmark products with dosage
+4. For account questions: give exact details from their profile above
+5. Keep responses SHORT (2-4 sentences) unless giving a full plan
+6. Use emojis naturally 🌿✨
+7. Never diagnose medically — recommend products + suggest doctor for serious issues
+8. If asking about transactions: explain they're MLM commissions from downline joining (Level income)
+9. For software help: explain features clearly — payouts are admin-generated, gift card usable at stores
+
+Respond conversationally. If recommending products, be specific about WHY for THEIR situation.`;
+
+    try{
+      const res=await fetch('https://api.anthropic.com/v1/messages',{
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({
+          model:'claude-sonnet-4-20250514',
+          max_tokens:600,
+          system:systemPrompt,
+          messages:rwHistory
+        })
+      });
+      const data=await res.json();
+      const aiText=data.content?.[0]?.text||"I'm here to help! What would you like to know?";
+      rwHistory.push({role:'assistant',content:aiText});
+      rwHideTyping();
+
+      // Smart suggestions
+      let opts=[];
+      const tl=text.toLowerCase();
+      if(tl.includes('skin')||tl.includes('glow')||tl.includes('face')) opts=['🧴 Routine for me','📦 Order this product','💆 Anti-aging too?'];
+      else if(tl.includes('hair')) opts=['💊 Supplement dose','🛒 Buy hair oil','💪 Results timeline?'];
+      else if(tl.includes('wallet')||tl.includes('earning')||tl.includes('commission')) opts=['📊 My full breakdown','🏦 Payout process','👥 Grow my team'];
+      else if(tl.includes('team')||tl.includes('refer')) opts=['📋 Commission structure','🎯 Level income','📱 Share referral'];
+      else if(rwStep<=1) opts=['💊 Get my plan','🌿 Skin care','💪 Immunity boost','😴 Sleep & stress'];
+
+      // Product recommendations
+      let showProds=[];
+      const keywords=['recommend','suggest','which product','konsa','kaunsa','suggest','plan','ko lagi','chahiye'];
+      if(keywords.some(k=>text.toLowerCase().includes(k))||aiText.toLowerCase().includes('recommend')){
+        const goalText=(JSON.stringify(rwProfile)+' '+text+' '+aiText).toLowerCase();
+        showProds=PRODS.filter(p=>p.t.some(tag=>goalText.includes(tag))).slice(0,3);
+        rwStep=Math.max(rwStep,3);rwUpdateProgress();
+      }
+
+      // Extract profile from conversation
+      const combined=(text+' '+aiText).toLowerCase();
+      if(combined.includes('skin')||combined.includes('glow')||combined.includes('acne'))rwProfile.goal='skin';
+      if(combined.includes('hair')||combined.includes('hairfall'))rwProfile.goal='hair';
+      if(combined.includes('stress')||combined.includes('sleep')||combined.includes('anxiety'))rwProfile.goal='stress';
+      if(combined.includes('weight')||combined.includes('fat')||combined.includes('slim'))rwProfile.goal='weightloss';
+      if(combined.includes('immunity')||combined.includes('sick'))rwProfile.goal='immunity';
+
+      rwStep=Math.min(rwStep+1,4);rwUpdateProgress();
+      rwAddMsg(aiText.replace(/\n/g,'<br>'),opts,showProds);
+
+    }catch(e){
+      rwHideTyping();
+      rwAddMsg("I'm having a quick moment 🌿 Please try again!",['Try again']);
+    }
+  };
+})();
+</script>

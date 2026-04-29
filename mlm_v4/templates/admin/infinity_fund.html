@@ -1,0 +1,65 @@
+{% extends "admin/base.html" %}
+{% block title %}Infinity Fund{% endblock %}
+{% block pg_infinity %}active{% endblock %}
+{% block content %}
+<div class="page-title">♾️ Infinity Fund</div>
+<div class="page-sub">Service charge deductions from even-numbered joinings at Level 4 and beyond</div>
+
+<div class="g4" style="margin-bottom:18px">
+  <div class="stat"><div class="stat-lbl">Total Fund Collected</div><div class="stat-val">{{ inr(total) }}</div></div>
+  <div class="stat"><div class="stat-lbl">Total Deductions</div><div class="stat-val">{{ records|length }}</div></div>
+  {% for bl in by_level[:2] %}
+  <div class="stat"><div class="stat-lbl">Level {{ bl.level_depth }} Deductions</div><div class="stat-val">{{ inr(bl.total) }}</div><div class="stat-ch">{{ bl.count }} transactions</div></div>
+  {% endfor %}
+</div>
+
+<!-- By Level Breakdown -->
+<div class="card">
+  <div class="card-title">Deductions by Level</div>
+  <table>
+    <thead><tr><th>Level</th><th>Total Deductions</th><th>Amount Collected</th></tr></thead>
+    <tbody>
+    {% for bl in by_level %}
+    <tr>
+      <td><span class="b b-gold">Level {{ bl.level_depth }}</span></td>
+      <td>{{ bl.count }} transactions</td>
+      <td class="fw6 text-green">{{ inr(bl.total) }}</td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<!-- Transaction History -->
+<div class="card">
+  <div class="card-title">Infinity Fund Transactions</div>
+  {% if records %}
+  <table>
+    <thead><tr><th>ID</th><th>Member</th><th>Level</th><th>Join Count</th><th>From Member</th><th>Amount</th><th>Date</th></tr></thead>
+    <tbody>
+    {% for r in records %}
+    <tr>
+      <td>#{{ r.id }}</td>
+      <td><span class="b b-gold">{{ r.member_id }}</span> {{ r.name }}</td>
+      <td><span class="b b-blue">L{{ r.level_depth }}</span></td>
+      <td style="color:var(--muted)">#{{ r.join_count_at_level }}</td>
+      <td style="font-size:11px;color:var(--muted)">{{ r.from_mid or '—' }}</td>
+      <td class="fw6 text-gold">{{ inr(r.amount) }}</td>
+      <td style="font-size:11px;color:var(--muted)">{{ r.created_at[:16] }}</td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <div style="text-align:center;padding:30px;color:var(--muted)">No deductions yet. Deductions begin when Level 4+ members reach their 4th joining.</div>
+  {% endif %}
+</div>
+
+<div style="background:rgba(201,168,76,.08);border:1px solid var(--border);border-radius:10px;padding:14px;font-size:12px;color:var(--muted);line-height:1.8">
+  <strong style="color:var(--gold)">How Infinity Fund works:</strong><br>
+  • From Level 4 onwards, every <strong>even-numbered joining</strong> (4th, 6th, 8th...) gets deducted<br>
+  • The commission goes to <strong>Infinity Fund</strong> instead of the member's wallet<br>
+  • This continues for all levels 4 and beyond — no cap<br>
+  • Members can see their infinity balance on their dashboard (read-only, non-withdrawable)
+</div>
+{% endblock %}

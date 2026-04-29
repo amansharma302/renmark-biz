@@ -1,0 +1,50 @@
+{% extends "admin/base.html" %}
+{% block title %}Sales Report{% endblock %}
+{% block topbar %}<div class="topbar"><div class="topbar-t">📈 Sales Report</div></div>{% endblock %}
+{% block content %}
+<div class="page-title">📈 Store Sales Report</div>
+<div class="page-sub">Saare stores ki sales ek jagah</div>
+
+<div class="card">
+  <div class="card-title">🏪 Store-wise Performance</div>
+  {% if store_stats %}
+  <table>
+    <tr><th>Store</th><th>Owner</th><th>Bills</th><th>Total Sales</th><th>Card Used</th><th>Cash Collected</th></tr>
+    {% for s in store_stats %}
+    <tr>
+      <td class="fw6">{{ s.store_name or s.name }}</td>
+      <td style="color:var(--muted)">{{ s.name }} ({{ s.member_id }})</td>
+      <td>{{ s.bill_count or 0 }}</td>
+      <td class="text-gold fw6">{{ inr(s.total_sales or 0) }}</td>
+      <td class="text-gold">{{ inr(s.card_total or 0) }}</td>
+      <td class="text-green fw6">{{ inr(s.cash_total or 0) }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% else %}
+  <div style="text-align:center;padding:20px;color:var(--muted)">Koi store user nahi hai abhi</div>
+  {% endif %}
+</div>
+
+<div class="card">
+  <div class="card-title">🧾 Recent Bills (All Stores)</div>
+  {% if bills %}
+  <table>
+    <tr><th>Bill No</th><th>Store</th><th>Customer</th><th>Total</th><th>Card</th><th>Cash</th><th>Date</th></tr>
+    {% for b in bills %}
+    <tr>
+      <td class="text-gold">{{ b.bill_number }}</td>
+      <td>{{ b.store_name or b.store_nm }}</td>
+      <td>{{ b.customer_name or '—' }}</td>
+      <td class="fw6">{{ inr(b.total_amount) }}</td>
+      <td class="text-gold">{% if b.card_used > 0 %}{{ inr(b.card_used) }}{% else %}—{% endif %}</td>
+      <td class="text-green fw6">{{ inr(b.cash_amount) }}</td>
+      <td style="color:var(--muted)">{{ b.created_at[:16] }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% else %}
+  <div style="text-align:center;padding:20px;color:var(--muted)">Koi bills nahi hain abhi</div>
+  {% endif %}
+</div>
+{% endblock %}

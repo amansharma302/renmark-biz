@@ -1,0 +1,89 @@
+{% extends "member/base.html" %}
+{% block title %}Gift Card{% endblock %}
+{% block pg_card %}active{% endblock %}
+{% block topbar %}<div class="topbar"><div class="topbar-t">💳 Virtual Gift Card</div></div>{% endblock %}
+{% block content %}
+<div class="page-title">💳 My Virtual Gift Card</div>
+<div class="page-sub">Company store & online portal pe use karein (max 50% per bill)</div>
+
+<div class="g2">
+  <div>
+    {% if card %}
+    <div style="width:100%;max-width:340px;height:200px;border-radius:16px;background:linear-gradient(135deg,#1a1200,#3d2e00,#1a1200);border:1.5px solid var(--gold);position:relative;overflow:hidden;padding:22px;margin-bottom:12px">
+      <div style="position:absolute;top:-40px;right:-40px;width:160px;height:160px;border-radius:50%;background:rgba(201,168,76,.07)"></div>
+      <div style="width:38px;height:28px;background:linear-gradient(135deg,var(--gold-l),var(--gold));border-radius:5px;margin-bottom:14px"></div>
+      <div style="font-size:11px;color:var(--muted)">Available Balance</div>
+      <div style="font-size:26px;font-weight:700;color:var(--gold)">{{ inr(card.current_balance) }}</div>
+      <div style="font-size:12px;letter-spacing:3px;color:var(--muted);margin-top:14px">{{ card.card_number }}</div>
+      <div style="font-size:11px;color:var(--gold-l);margin-top:3px;font-weight:600;letter-spacing:1px">{{ u.name.upper() }}</div>
+    </div>
+    <div style="font-size:11px;color:var(--muted)">Original: {{ inr(card.original_value) }} | Used: {{ inr(card.original_value - card.current_balance) }}</div>
+    {% else %}
+    <div class="alert alert-err" style="display:block">Gift card not found. Please contact admin.</div>
+    {% endif %}
+
+    <div class="card" style="margin-top:16px">
+      <div class="card-title">📋 Card Rules</div>
+      <div style="font-size:12px;color:var(--muted);line-height:2">
+        ✅ Sirf company store & online portal pe valid<br>
+        ✅ Max 50% of bill per transaction<br>
+        ✅ Balance auto-deduct hota hai real-time<br>
+        ❌ Transfer ya cash out nahi hoga<br>
+        ❌ Company network ke bahar use nahi hoga
+      </div>
+    </div>
+  </div>
+
+  <div>
+    <div class="card">
+      <div class="card-title">🧮 Bill Calculator</div>
+      <div class="fg"><label>Bill Amount (₹)</label><input type="number" id="billAmt" placeholder="Enter total bill amount" oninput="calcBill()"></div>
+      <div id="calcResult" class="hidden">
+        <div class="breakdown">
+          <div class="brow"><span>Total Bill</span><span id="cr-bill" class="fw6">₹0</span></div>
+          <div class="brow"><span>Card Usage (50%)</span><span id="cr-card" class="text-gold fw6">₹0</span></div>
+          <div class="brow total"><span>Cash to Pay</span><span id="cr-cash" class="text-green">₹0</span></div>
+          <div class="brow"><span>Balance After</span><span id="cr-bal" style="color:var(--muted)">₹0</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">📋 Transaction History</div>
+      {% if txs %}
+      <table>
+        <tr><th>Date</th><th>Store</th><th>Bill</th><th>Card Used</th><th>Cash</th><th>Balance</th></tr>
+        {% for t in txs %}
+        <tr>
+          <td style="color:var(--muted)">{{ t.created_at[:10] }}</td>
+          <td>{{ t.store_name or 'Store' }}</td>
+          <td>{{ inr(t.bill_amount) }}</td>
+          <td class="text-gold">{{ inr(t.card_used) }}</td>
+          <td class="text-green">{{ inr(t.cash_paid) }}</td>
+          <td style="color:var(--muted)">{{ inr(t.balance_after) }}</td>
+        </tr>
+        {% endfor %}
+      </table>
+      {% else %}
+      <div style="text-align:center;padding:16px;color:var(--muted);font-size:12px">No transactions yet</div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+async function calcBill(){
+  const bill = parseFloat(document.getElementById('billAmt').value)||0;
+  if(bill<=0){document.getElementById('calcResult').classList.add('hidden');return;}
+  const d = await post('/api/card/calc',{bill});
+  if(d.ok){
+    document.getElementById('calcResult').classList.remove('hidden');
+    document.getElementById('cr-bill').textContent=fmt(bill);
+    document.getElementById('cr-card').textContent=fmt(d.card_use);
+    document.getElementById('cr-cash').textContent=fmt(d.cash);
+    document.getElementById('cr-bal').textContent=fmt(d.new_balance);
+  }
+}
+</script>
+{% endblock %}

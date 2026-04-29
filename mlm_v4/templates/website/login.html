@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Login / Register — Renmark Biz</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Epilogue:wght@700;800;900&family=Inter:wght@400;600;700&display=swap" rel="stylesheet"/>
+<style>
+body{font-family:'Inter',sans-serif}
+.font-epilogue{font-family:'Epilogue',sans-serif}
+.press:active{transform:scale(0.97)}
+input:focus{outline:none;border-color:#bef264;box-shadow:0 0 0 3px rgba(190,242,100,0.15)}
+</style>
+</head>
+<body class="min-h-screen bg-gradient-to-br from-emerald-950 via-emerald-900 to-emerald-800 flex items-center justify-center p-4">
+<div class="w-full max-w-md">
+  <div class="text-center mb-8">
+    <a href="/" class="text-3xl font-black text-lime-400 font-epilogue">Renmark Biz</a>
+    <p class="text-emerald-200/60 text-sm mt-1">MLM Wellness Platform</p>
+  </div>
+  <div class="bg-white rounded-3xl p-8 shadow-2xl">
+    <!-- Tabs -->
+    <div class="flex gap-1 bg-gray-100 rounded-2xl p-1 mb-6">
+      <button onclick="sw('login')" id="tab-login" class="flex-1 py-2.5 rounded-xl font-bold text-sm transition-all bg-emerald-800 text-white">Login</button>
+      <button onclick="sw('register')" id="tab-register" class="flex-1 py-2.5 rounded-xl font-bold text-sm transition-all text-gray-500 hover:text-gray-700">Register</button>
+    </div>
+
+    <div id="alertErr" class="hidden bg-red-50 border border-red-200 text-red-700 rounded-xl px-4 py-3 text-sm mb-4"></div>
+    <div id="alertSuc" class="hidden bg-lime-50 border border-lime-200 text-emerald-700 rounded-xl px-4 py-3 text-sm mb-4"></div>
+
+    <!-- LOGIN -->
+    <div id="f-login">
+      <div class="mb-4">
+        <label class="block text-xs font-bold text-gray-500 mb-1.5 uppercase tracking-wide">Mobile Number</label>
+        <input id="lm" type="tel" maxlength="10" placeholder="10-digit mobile number" class="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm">
+      </div>
+      <div class="mb-6">
+        <label class="block text-xs font-bold text-gray-500 mb-1.5 uppercase tracking-wide">Password</label>
+        <input id="lp" type="password" placeholder="Your password" class="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm" onkeydown="if(event.key==='Enter')doLogin()">
+      </div>
+      <button onclick="doLogin()" class="w-full bg-emerald-800 hover:bg-emerald-700 text-white font-bold py-3.5 rounded-2xl press transition-all">Login to Dashboard</button>
+      <p class="text-center text-xs text-gray-400 mt-4">New member? <button onclick="sw('register')" class="text-emerald-700 font-bold hover:underline">Register here</button></p>
+    </div>
+
+    <!-- REGISTER -->
+    <div id="f-register" class="hidden">
+      <div class="mb-3">
+        <label class="block text-xs font-bold text-gray-500 mb-1.5 uppercase tracking-wide">Full Name *</label>
+        <input id="rn" placeholder="Your full name" class="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm">
+      </div>
+      <div class="mb-3">
+        <label class="block text-xs font-bold text-gray-500 mb-1.5 uppercase tracking-wide">Mobile Number *</label>
+        <input id="rm" type="tel" maxlength="10" placeholder="10-digit mobile number" class="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm">
+      </div>
+      <div class="mb-3">
+        <label class="block text-xs font-bold text-gray-500 mb-1.5 uppercase tracking-wide">Password * (min 6 characters)</label>
+        <input id="rp" type="password" placeholder="Create a strong password" class="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm">
+      </div>
+      <div class="mb-3">
+        <label class="block text-xs font-bold text-gray-500 mb-1.5 uppercase tracking-wide">Email (optional)</label>
+        <input id="re" type="email" placeholder="email@example.com" class="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm">
+      </div>
+      <div class="mb-4">
+        <label class="block text-xs font-bold text-gray-500 mb-1.5 uppercase tracking-wide">Sponsor / Referral ID *</label>
+        <input id="rs" placeholder="e.g. 100001 (required)" class="w-full border border-gray-200 rounded-xl px-4 py-3 text-sm" value="{{ ref }}">
+        <p class="text-xs text-gray-400 mt-1">Ask your sponsor for their Member ID</p>
+      </div>
+      <div class="bg-lime-50 border border-lime-200 rounded-xl p-3 mb-4 text-xs text-emerald-700">
+        💚 Your account will be created immediately. Activate by purchasing the <strong>₹8,000 package</strong> at any store or online.
+      </div>
+      <button onclick="doRegister()" class="w-full bg-lime-400 hover:bg-lime-300 text-emerald-950 font-black py-3.5 rounded-2xl press transition-all">Create Account</button>
+      <p class="text-center text-xs text-gray-400 mt-3">Already a member? <button onclick="sw('login')" class="text-emerald-700 font-bold hover:underline">Login here</button></p>
+    </div>
+  </div>
+  <div class="text-center mt-6 text-emerald-200/40 text-xs">
+    <a href="/" class="hover:text-emerald-200 transition-colors">← Back to Website</a>
+  </div>
+</div>
+<script>
+function sw(t){
+  ['login','register'].forEach(id=>{
+    document.getElementById('f-'+id).classList.toggle('hidden',id!==t);
+    const tab=document.getElementById('tab-'+id);
+    tab.className='flex-1 py-2.5 rounded-xl font-bold text-sm transition-all '+(id===t?'bg-emerald-800 text-white':'text-gray-500 hover:text-gray-700');
+  });
+  clearA();
+}
+function showE(m){const e=document.getElementById('alertErr');e.textContent=m;e.classList.remove('hidden');document.getElementById('alertSuc').classList.add('hidden');}
+function showS(m){const e=document.getElementById('alertSuc');e.textContent=m;e.classList.remove('hidden');document.getElementById('alertErr').classList.add('hidden');}
+function clearA(){document.getElementById('alertErr').classList.add('hidden');document.getElementById('alertSuc').classList.add('hidden');}
+
+async function apiPost(data){
+  const r=await fetch('/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
+  return r.json();
+}
+
+async function doLogin(){
+  const mobile=document.getElementById('lm').value.trim();
+  const password=document.getElementById('lp').value;
+  if(!mobile||!password){showE('Please enter mobile number and password');return;}
+  const d=await apiPost({action:'login',mobile,password});
+  if(d.ok)window.location=d.redirect;
+  else showE(d.error);
+}
+
+async function doRegister(){
+  clearA();
+  const name=document.getElementById('rn').value.trim();
+  const mobile=document.getElementById('rm').value.trim();
+  const password=document.getElementById('rp').value;
+  const email=document.getElementById('re').value.trim();
+  const sponsor=document.getElementById('rs').value.trim();
+  if(!name){showE('Please enter your full name');return;}
+  if(mobile.length!==10){showE('Enter a valid 10-digit mobile number');return;}
+  if(password.length<6){showE('Password must be at least 6 characters');return;}
+  if(!sponsor){showE('Sponsor/Referral ID is required');return;}
+  const d=await apiPost({action:'register',name,mobile,password,email,sponsor});
+  if(d.ok){
+    showS('Account created! Member ID: '+d.member_id+'. Visit a store to activate your account.');
+    setTimeout(()=>window.location=d.redirect,2000);
+  } else showE(d.error||'Registration failed');
+}
+
+if(window.location.hash==='#register')sw('register');
+</script>
+</body>
+</html>

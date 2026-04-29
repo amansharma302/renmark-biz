@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+{% block title %}Products Management{% endblock %}
+{% block topbar %}
+<div class="topbar">
+  <div class="topbar-t">📦 Products Management</div>
+  <div class="topbar-r">
+    <button class="btn btn-primary" style="padding:7px 16px;font-size:12px" onclick="showAddModal()">+ Add Product</button>
+  </div>
+</div>
+{% endblock %}
+{% block content %}
+<div class="page-title">📦 Products</div>
+<div class="page-sub">Admin se products add karo — store mein automatically available ho jaate hain</div>
+
+<div id="p-err" class="alert alert-err hidden"></div>
+<div id="p-suc" class="alert alert-suc hidden"></div>
+
+<!-- ADD/EDIT MODAL -->
+<div class="modal-bg" id="prodModal">
+  <div class="modal">
+    <div class="modal-title" id="modalTitle">➕ Add Product</div>
+    <input type="hidden" id="editId">
+    <div class="fg"><label>Product Name *</label><input id="pName" placeholder="e.g. Rice 1kg"></div>
+    <div class="g2">
+      <div class="fg"><label>Category</label>
+        <select id="pCat">
+          <option>Grocery</option><option>Personal</option><option>Beverages</option>
+          <option>Household</option><option>Electronics</option><option>General</option>
+          {% for c in cats %}<option>{{ c }}</option>{% endfor %}
+        </select>
+      </div>
+      <div class="fg"><label>Unit</label>
+        <select id="pUnit">
+          <option>piece</option><option>kg</option><option>litre</option>
+          <option>pack</option><option>bottle</option><option>box</option><option>dozen</option>
+        </select>
+      </div>
+    </div>
+    <div class="g2">
+      <div class="fg"><label>Price (₹) *</label><input type="number" id="pPrice" placeholder="0.00" step="0.01"></div>
+      <div class="fg"><label>Stock Quantity</label><input type="number" id="pStock" placeholder="0"></div>
+    </div>
+    <div class="fg"><label>Description</label><input id="pDesc" placeholder="Optional description"></div>
+    <div style="display:flex;gap:10px;margin-top:6px">
+      <button class="btn btn-primary" style="flex:1" onclick="saveProduct()">Save Product</button>
+      <button class="btn btn-sec" style="flex:1" onclick="closeModal()">Cancel</button>
+    </div>
+  </div>
+</div>
+
+{% for cat in cats %}
+<div class="card">
+  <div class="card-title">{{ cat }} ({{ products|selectattr('category','eq',cat)|list|length }} products)</div>
+  <table>
+    <tr><th>Name</th><th>Price</th><th>Unit</th><th>Stock</th><th>Description</th><th>Status</th><th>Actions</th></tr>
+    {% for p in products if p.category == cat %}
+    <tr id="prod-row-{{ p.id }}" style="{{ 'opacity:.4' if not p.is_active }}">
+      <td class="fw6">{{ p.name }}</td>
+      <td class="text-gold fw6">₹{{ '{:,.2f}'.format(p.price) }}</td>
+      <td style="color:var(--muted)">{{ p.unit }}</td>
+      <td>{{ p.stock }}</td>
+      <td style="color:var(--muted)">{{ p.description or '—' }}</td>
+      <td><span class="b {{ 'b-green' if p.is_active else 'b-red' }}">{{ 'Active' if p.is_active else 'Inactive' }}</span></td>
+      <td>
+        <button class="btn btn-sec" style="padding:4px 10px;font-size:11px" onclick="editProduct({{ p.id }},'{{ p.name|replace("'","\\'") }}','{{ p.category }}','{{ p.unit }}',{{ p.price }},{{ p.stock }},'{{ p.description or '' }}')">Edit</button>
+        <button class="btn" style="padding:4px 10px;font-size:11px;border-color:rgba(231,76,60,.3);color:var(--red)" onclick="toggleProduct({{ p.id }})">{{ 'Disable' if p.is_active else 'Enable' }}</button>
+      </td>
+    </tr>
+    {% endfor %}
+  </table>
+</div>
+{% else %}
+<div class="card">
+  <div style="text-align:center;padding:24px;color:var(--muted)">Koi products nahi hain. Pehla product add karein!</div>
+</div>
+{% endfor %}
+{% endblock %}
+
+{% block extra_head %}
+<style>
+.modal-bg{display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:500;align-items:center;justify-content:center}
+.modal-bg.show{display:flex}
+.modal{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:28px;width:480px;max-width:95vw}
+.modal-title{font-size:17px;font-weight:700;color:var(--gold);margin-bottom:16px}
+</style>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function showAddModal(){
+  document.getElementById('editId').value='';
+  document.getElementById('modalTitle').textContent='➕ Add Product';
+  ['pName','pDesc'].forEach(id=>document.getElementById(id).value='');
+  ['pPrice','pStock'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('prodModal').classList.add('show');
+}
+function closeModal(){ document.getElementById('prodModal').classList.remove('show'); }
+function editProduct(id,name,cat,unit,price,stock,desc){
+  document.getElementById('editId').value=id;
+  document.getElementById('modalTitle').textContent='✏️ Edit Product';
+  document.getElementById('pName').value=name;
+  document.getElementById('pCat').value=cat;
+  document.getElementById('pUnit').value=unit;
+  document.getElementById('pPrice').value=price;
+  document.getElementById('pStock').value=stock;
+  document.getElementById('pDesc').value=desc;
+  document.getElementById('prodModal').classList.add('show');
+}
+async function saveProduct(){
+  const id=document.getElementById('editId').value;
+  const data={
+    action: id?'update':'add', id: id||undefined,
+    name: document.getElementById('pName').value,
+    category: document.getElementById('pCat').value,
+    unit: document.getElementById('pUnit').value,
+    price: document.getElementById('pPrice').value,
+    stock: document.getElementById('pStock').value,
+    description: document.getElementById('pDesc').value,
+  };
+  const d=await post('/admin/products',data);
+  if(d.ok){ closeModal(); location.reload(); }
+  else showMsg('err',d.error);
+}
+async function toggleProduct(id){
+  const d=await post('/admin/products',{action:'toggle',id});
+  if(d.ok) location.reload(); else showMsg('err',d.error);
+}
+function showMsg(type,msg){
+  const e=document.getElementById('p-'+type);
+  e.textContent=msg; e.classList.remove('hidden');
+  setTimeout(()=>e.classList.add('hidden'),4000);
+}
+async function post(url,data){
+  const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
+  return r.json();
+}
+</script>
+{% endblock %}

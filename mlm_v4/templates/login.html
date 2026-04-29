@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Login — MLM Platform</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--gold:#C9A84C;--gold-d:#8B6914;--dark:#0D0D0D;--dark2:#1A1A1A;--dark3:#252525;--text:#F0EAD6;--muted:#9A9080;--border:rgba(201,168,76,.2);--red:#E74C3C;--green:#2ECC71}
+body{background:radial-gradient(ellipse at 50% 0%,#1a1400,var(--dark) 65%);min-height:100vh;display:flex;align-items:center;justify-content:center;font-family:'Segoe UI',sans-serif;color:var(--text)}
+.box{background:var(--dark2);border:1px solid var(--border);border-radius:18px;padding:36px 32px;width:430px;text-align:center}
+.logo{font-size:40px;margin-bottom:6px}
+.title{font-size:22px;font-weight:700;color:var(--gold);margin-bottom:2px}
+.sub{font-size:12px;color:var(--muted);margin-bottom:22px}
+
+/* TABS */
+.tabs{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:4px;background:var(--dark3);border-radius:9px;padding:4px;margin-bottom:20px}
+.tab{padding:8px 4px;border:none;background:transparent;color:var(--muted);border-radius:6px;cursor:pointer;font-size:11px;font-weight:600;transition:.12s;line-height:1.3}
+.tab.active{background:var(--gold);color:var(--dark)}
+
+.fg{margin-bottom:12px;text-align:left}
+.fg label{font-size:11px;color:var(--muted);display:block;margin-bottom:4px}
+.fg input{width:100%;background:var(--dark3);border:1px solid var(--border);border-radius:8px;padding:10px 12px;color:var(--text);font-size:13px;outline:none;transition:.12s}
+.fg input:focus{border-color:var(--gold)}
+.row2{display:flex;gap:7px}.row2 input{flex:1}
+.otp-btn{white-space:nowrap;background:var(--dark3);border:1px solid var(--border);color:var(--gold);border-radius:8px;padding:10px 12px;font-size:12px;cursor:pointer;transition:.12s;flex-shrink:0}
+.otp-btn:hover:not(:disabled){border-color:var(--gold);background:rgba(201,168,76,.08)}
+.otp-btn:disabled{opacity:.5;cursor:default}
+.btn-p{width:100%;background:linear-gradient(135deg,var(--gold),var(--gold-d));color:var(--dark);border:none;border-radius:8px;padding:12px;font-size:14px;font-weight:700;cursor:pointer;margin-top:6px}
+.btn-p:hover{opacity:.9}
+.alert{border-radius:8px;padding:10px 13px;font-size:12px;margin-bottom:12px;text-align:left;display:none}
+.alert-err{background:rgba(231,76,60,.12);border:1px solid rgba(231,76,60,.28);color:#ff8a80}
+.alert-suc{background:rgba(46,204,113,.12);border:1px solid rgba(46,204,113,.28);color:#a5d6a7}
+.hint{font-size:10px;color:var(--muted);margin-top:3px;text-align:left}
+.info-box{background:var(--dark3);border-radius:8px;padding:10px 13px;font-size:11px;color:var(--muted);text-align:left;margin-bottom:14px;line-height:1.8;border-left:3px solid var(--gold)}
+.info-box b{color:var(--gold)}
+
+/* Store icon badge */
+.store-badge{display:inline-block;background:rgba(52,152,219,.15);color:#3498DB;border:1px solid rgba(52,152,219,.3);border-radius:20px;padding:3px 10px;font-size:11px;font-weight:600;margin-bottom:12px}
+</style>
+</head>
+<body>
+<div class="box">
+  <div class="logo">🏆</div>
+  <div class="title">Network Marketing</div>
+  <div class="sub">MLM Business Platform</div>
+
+  <div class="tabs">
+    <button class="tab active" onclick="sw('member')">👤<br>Member</button>
+    <button class="tab"        onclick="sw('store')">🏪<br>Store</button>
+    <button class="tab"        onclick="sw('register')">📝<br>Register</button>
+    <button class="tab"        onclick="sw('admin')">👑<br>Admin</button>
+  </div>
+
+  <div id="ae" class="alert alert-err"></div>
+  <div id="as" class="alert alert-suc"></div>
+
+  <!-- MEMBER LOGIN -->
+  <div id="f-member">
+    <div class="info-box">MLM Member login karein<br>Mobile aur password use karein</div>
+    <div class="fg"><label>Mobile Number</label><input id="lm" type="tel" maxlength="10" placeholder="10-digit mobile number"></div>
+    <div class="fg"><label>Password</label><input id="lp" type="password" placeholder="Password"></div>
+    <button class="btn-p" onclick="doLogin('lm','lp')">Member Login</button>
+  </div>
+
+  <!-- STORE LOGIN -->
+  <div id="f-store" style="display:none">
+    <div class="store-badge">🏪 Store / Shopkeeper Panel</div>
+    <div class="info-box">Store owner ka login<br>Admin ne jo mobile aur password diya hai woh daalen</div>
+    <div class="fg"><label>Store Mobile Number</label><input id="sm" type="tel" maxlength="10" placeholder="Admin ne diya hua mobile"></div>
+    <div class="fg"><label>Password</label><input id="sp" type="password" placeholder="Admin ne diya hua password"></div>
+    <button class="btn-p" onclick="doLogin('sm','sp')">🏪 Store Panel Kholo</button>
+  </div>
+
+  <!-- REGISTER -->
+  <div id="f-register" style="display:none">
+    <div class="fg"><label>Full Name *</label><input id="rn" placeholder="Aapka pura naam"></div>
+    <div class="fg"><label>Mobile Number *</label>
+      <div class="row2">
+        <input id="rm" type="tel" maxlength="10" placeholder="10-digit mobile">
+        <button class="otp-btn" id="otpBtn" onclick="sendOTP()">Send OTP</button>
+      </div>
+    </div>
+    <div class="fg" id="otp-grp" style="display:none">
+      <label>OTP *</label>
+      <input id="ro" type="text" maxlength="6" placeholder="6-digit OTP">
+      <div class="hint" id="otp-hint"></div>
+    </div>
+    <div class="fg"><label>Email (optional)</label><input id="re" type="email" placeholder="email@example.com"></div>
+    <div class="fg"><label>Password * (min 6 chars)</label><input id="rp" type="password" placeholder="Password set karein"></div>
+    <div class="fg"><label>Referral / Sponsor ID</label><input id="rs" placeholder="e.g. MBR00001 (optional)"></div>
+    <div class="hint" style="margin-bottom:10px;font-size:11px;color:var(--muted)">Joining: ₹8,000 | Gift Card: ₹50,000 value</div>
+    <button class="btn-p" onclick="doRegister()">Register (₹8,000 Package)</button>
+  </div>
+
+  <!-- ADMIN LOGIN -->
+  <div id="f-admin" style="display:none">
+    <div class="info-box">Admin panel access<br>Default: <b>9999999999</b> / <b>Admin@123</b></div>
+    <div class="fg"><label>Admin Mobile</label><input id="am" type="tel" value="9999999999"></div>
+    <div class="fg"><label>Password</label><input id="ap" type="password" value="Admin@123"></div>
+    <button class="btn-p" onclick="doLogin('am','ap')">👑 Admin Panel Kholo</button>
+  </div>
+</div>
+
+<script>
+const tabs = ['member','store','register','admin'];
+
+function sw(t) {
+  tabs.forEach(id => {
+    document.getElementById('f-'+id).style.display = id===t ? 'block' : 'none';
+  });
+  document.querySelectorAll('.tab').forEach((b,i) => {
+    b.classList.toggle('active', tabs[i]===t);
+  });
+  clearA();
+}
+
+function showE(m){const e=document.getElementById('ae');e.textContent=m;e.style.display='block';document.getElementById('as').style.display='none';}
+function showS(m){const e=document.getElementById('as');e.textContent=m;e.style.display='block';document.getElementById('ae').style.display='none';}
+function clearA(){document.getElementById('ae').style.display='none';document.getElementById('as').style.display='none';}
+
+async function apiPost(data) {
+  const r = await fetch('/login', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify(data)
+  });
+  return r.json();
+}
+
+async function doLogin(mobileId, passId) {
+  const mobile = document.getElementById(mobileId).value.trim();
+  const password = document.getElementById(passId).value;
+  if (!mobile || !password) { showE('Mobile aur password dono zaroori hain'); return; }
+  const d = await apiPost({action:'login', mobile, password});
+  if (d.ok) window.location = d.redirect;
+  else showE(d.error);
+}
+
+async function sendOTP() {
+  const mobile = document.getElementById('rm').value.trim();
+  if (mobile.length !== 10) { showE('10-digit mobile number enter karein'); return; }
+  const btn = document.getElementById('otpBtn');
+  btn.disabled=true; btn.textContent='Sending...';
+  try {
+    const d = await apiPost({action:'send_otp', mobile});
+    if (d.ok) {
+      document.getElementById('otp-grp').style.display='block';
+      document.getElementById('otp-hint').textContent='OTP: ' + d.otp + ' (dev mode)';
+      showS('OTP sent to ' + mobile);
+      let s=30;
+      const iv=setInterval(()=>{
+        btn.textContent='Resend ('+s+'s)';
+        if(--s<0){clearInterval(iv);btn.textContent='Resend OTP';btn.disabled=false;}
+      },1000);
+    } else { showE(d.error); btn.disabled=false; btn.textContent='Send OTP'; }
+  } catch(e) { showE('Server error'); btn.disabled=false; btn.textContent='Send OTP'; }
+}
+
+async function doRegister() {
+  clearA();
+  const d = await apiPost({
+    action:   'register',
+    name:     document.getElementById('rn').value,
+    mobile:   document.getElementById('rm').value,
+    otp:      document.getElementById('ro').value,
+    email:    document.getElementById('re').value,
+    password: document.getElementById('rp').value,
+    sponsor:  document.getElementById('rs').value,
+  });
+  if (d.ok) {
+    showS('Registration ho gaya! Member ID: ' + d.member_id + ' — Redirect ho raha hai...');
+    setTimeout(() => window.location = d.redirect, 1500);
+  } else showE(d.error || 'Registration fail ho gayi');
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block pg_dash %}active{% endblock %}
+{% block topbar %}
+<div class="topbar">
+  <div class="topbar-t">📊 Dashboard</div>
+  <div class="topbar-r">
+    <span>ID: {{ u.member_id }}</span>
+    <button class="btn btn-sec" style="padding:6px 14px;font-size:11px" onclick="copyRef()">📋 Copy Referral Link</button>
+  </div>
+</div>
+{% endblock %}
+{% block content %}
+<div class="page-title">Welcome back, {{ u.name }} 👋</div>
+<div class="page-sub">Last login: {{ u.last_login or 'First login' }}</div>
+
+<div class="g4" style="margin-bottom:18px">
+  <div class="stat"><div class="stat-icon">💰</div><div class="stat-lbl">Total Earned</div><div class="stat-val">{{ inr(u.total_earned) }}</div></div>
+  <div class="stat"><div class="stat-icon">👥</div><div class="stat-lbl">Direct Referrals</div><div class="stat-val">{{ u.direct_count }}</div></div>
+  <div class="stat"><div class="stat-icon">🌐</div><div class="stat-lbl">Total Team</div><div class="stat-val">{{ u.total_team }}</div></div>
+  <div class="stat"><div class="stat-icon">👛</div><div class="stat-lbl">Wallet Balance</div><div class="stat-val">{{ inr(u.wallet_balance) }}</div><div class="stat-ch">Available</div></div>
+</div>
+
+<div class="g2">
+  <div class="card">
+    <div class="card-title">📋 Recent Transactions</div>
+    {% if recent_tx %}
+    <table>
+      <tr><th>Date</th><th>From</th><th>Level</th><th>Amount</th></tr>
+      {% for tx in recent_tx %}
+      <tr>
+        <td style="color:var(--muted)">{{ tx.created_at[:10] }}</td>
+        <td>{{ tx.from_mid or tx.description[:20] }}</td>
+        <td>{% if tx.from_mid %}<span class="b b-gold">L{{ tx.comm_level }}</span>{% else %}<span class="b b-muted">-</span>{% endif %}</td>
+        <td class="{% if tx.type=='credit' %}text-green{% else %}text-red{% endif %} fw6">
+          {{ '+' if tx.type=='credit' else '-' }}{{ inr(tx.amount) }}
+        </td>
+      </tr>
+      {% endfor %}
+    </table>
+    {% else %}
+    <div style="text-align:center;padding:24px;color:var(--muted);font-size:13px">No transactions yet. Share your referral link to start earning!</div>
+    {% endif %}
+  </div>
+
+  <div>
+    <div class="card">
+      <div class="card-title">📈 Level Income Summary</div>
+      {% if level_summary %}
+        {% for row in level_summary %}
+        <div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid rgba(201,168,76,.06)">
+          <div style="width:30px;height:30px;border-radius:50%;background:linear-gradient(135deg,var(--gold),var(--gold-d));display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:var(--dark);flex-shrink:0">L{{ row.level_depth }}</div>
+          <div style="flex:1;font-size:12px;color:var(--muted)">{{ row.cnt }} joinings</div>
+          <div style="font-weight:700;color:var(--green);font-size:13px">{{ inr(row.total) }}</div>
+        </div>
+        {% endfor %}
+      {% else %}
+        <div style="text-align:center;padding:20px;color:var(--muted);font-size:12px">No commissions yet</div>
+      {% endif %}
+    </div>
+
+    <div class="card">
+      <div class="card-title">🏅 Rank Progress</div>
+      <div style="display:flex;align-items:center;gap:14px">
+        <div style="font-size:32px">{{ stars(u.current_rank) or '🆕' }}</div>
+        <div style="flex:1">
+          <div style="font-size:13px;font-weight:600">{{ u.current_rank ~ ' Star Member' if u.current_rank else 'New Member' }}</div>
+          {% if next_rank_n <= 10 %}
+          <div style="font-size:11px;color:var(--muted);margin-top:2px">{{ next_rank_joins }} more joins for {{ next_rank_n }} Star</div>
+          <div class="pbar"><div class="pfill" style="width:{{ rank_progress }}%"></div></div>
+          {% else %}
+          <div style="font-size:11px;color:var(--gold);margin-top:2px">Maximum rank achieved! 🎉</div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">🔗 My Referral Link</div>
+      <div style="background:var(--dark3);border-radius:7px;padding:10px 12px;font-size:11px;color:var(--gold);word-break:break-all" id="refLink">
+        http://localhost:5000/login?ref={{ u.member_id }}
+      </div>
+      <button class="btn btn-sec" style="margin-top:8px;width:100%;font-size:12px" onclick="copyRef()">📋 Copy Referral Link</button>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-title">👥 Team by Level</div>
+  <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:10px">
+    {% for lvl in team_levels %}
+    <div style="background:var(--dark3);border-radius:8px;padding:12px;text-align:center">
+      <div style="font-size:11px;color:var(--muted)">Level {{ lvl.level_depth }}</div>
+      <div style="font-size:20px;font-weight:700;color:var(--gold);margin-top:4px">{{ lvl.cnt }}</div>
+      <div style="font-size:10px;color:var(--muted)">members</div>
+    </div>
+    {% else %}
+    <div style="grid-column:1/-1;text-align:center;padding:16px;color:var(--muted);font-size:12px">No team members yet</div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+function copyRef(){
+  const link = document.getElementById('refLink').textContent.trim();
+  navigator.clipboard.writeText(link).then(()=>toast('Copied!','Referral link copied to clipboard'));
+}
+</script>
+{% endblock %}

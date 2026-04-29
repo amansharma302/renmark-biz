@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{% block title %}Admin{% endblock %} — Renmark Biz</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Epilogue:wght@700;800&family=Inter:wght@400;600;700&display=swap" rel="stylesheet"/>
+<style>
+:root{--gold:#C9A84C;--gold-d:#8B6914;--dark:#0D0D0D;--dark2:#1A1A1A;--dark3:#252525;--text:#F0EAD6;--muted:#9A9080;--green:#2ECC71;--red:#E74C3C;--blue:#3498DB;--border:rgba(201,168,76,.18);--card:#1E1E1E}
+*{margin:0;padding:0;box-sizing:border-box}body{background:var(--dark);color:var(--text);font-family:'Inter',sans-serif;min-height:100vh}a{color:inherit;text-decoration:none}
+.sb{position:fixed;left:0;top:0;width:220px;height:100vh;background:var(--dark2);border-right:1px solid var(--border);overflow-y:auto;z-index:100}
+.sb-logo{padding:16px 18px;border-bottom:1px solid var(--border)}
+.sb-logo-t{font-size:15px;font-weight:700;color:var(--gold);font-family:Epilogue}.sb-logo-s{font-size:10px;color:var(--muted);margin-top:2px}
+.nav-sec{padding:6px 0}.nav-lbl{font-size:9px;color:var(--muted);padding:4px 18px;letter-spacing:.8px;text-transform:uppercase}
+.nav-a{display:flex;align-items:center;gap:9px;padding:8px 18px;font-size:12px;color:var(--muted);transition:.12s;border-right:2px solid transparent}
+.nav-a:hover,.nav-a.active{background:rgba(201,168,76,.09);color:var(--gold);border-right-color:var(--gold)}
+.main{margin-left:220px;min-height:100vh}
+.topbar{background:var(--dark2);border-bottom:1px solid var(--border);padding:12px 22px;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:50}
+.content{padding:22px}
+.page-title{font-size:20px;font-weight:700;color:var(--gold);margin-bottom:2px;font-family:Epilogue}
+.page-sub{font-size:12px;color:var(--muted);margin-bottom:18px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:16px}.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px}.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.stat{background:var(--card);border:1px solid var(--border);border-radius:11px;padding:16px}.stat-lbl{font-size:11px;color:var(--muted);margin-bottom:4px}.stat-val{font-size:19px;font-weight:700;color:var(--gold)}.stat-ch{font-size:11px;color:var(--green);margin-top:2px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:11px;padding:18px;margin-bottom:16px}
+.card-title{font-size:13px;font-weight:600;margin-bottom:12px;color:var(--text);border-bottom:1px solid var(--border);padding-bottom:9px;display:flex;justify-content:space-between;align-items:center}
+table{width:100%;border-collapse:collapse}th{text-align:left;font-size:10px;color:var(--muted);padding:7px 9px;border-bottom:1px solid var(--border);font-weight:600;letter-spacing:.3px}
+td{padding:9px;border-bottom:1px solid rgba(201,168,76,.06);font-size:12px}tr:last-child td{border-bottom:none}tr:hover td{background:rgba(201,168,76,.02)}
+.b{display:inline-block;padding:2px 8px;border-radius:20px;font-size:11px;font-weight:600}
+.b-gold{background:rgba(201,168,76,.15);color:var(--gold)}.b-green{background:rgba(46,204,113,.15);color:var(--green)}.b-red{background:rgba(231,76,60,.15);color:var(--red)}.b-blue{background:rgba(52,152,219,.15);color:var(--blue)}.b-muted{background:rgba(154,144,128,.12);color:var(--muted)}
+.fg{margin-bottom:11px}.fg label{font-size:11px;color:var(--muted);display:block;margin-bottom:4px}
+.fg input,.fg select,.fg textarea{width:100%;background:var(--dark3);border:1px solid var(--border);border-radius:8px;padding:8px 12px;color:var(--text);font-size:13px;outline:none;transition:.12s}
+.fg input:focus,.fg select:focus,.fg textarea:focus{border-color:var(--gold)}
+.btn{border-radius:8px;padding:8px 16px;font-size:12px;font-weight:600;cursor:pointer;transition:.12s;border:none;display:inline-flex;align-items:center;gap:6px;text-decoration:none}
+.btn-primary{background:linear-gradient(135deg,var(--gold),var(--gold-d));color:var(--dark)}.btn-primary:hover{opacity:.9}
+.btn-full{width:100%;justify-content:center;padding:10px}
+.btn-sec{background:transparent;border:1px solid var(--border);color:var(--gold)}.btn-sec:hover{background:rgba(201,168,76,.09)}
+.btn-green{background:rgba(46,204,113,.15);color:var(--green);border:1px solid rgba(46,204,113,.3)}.btn-green:hover{background:rgba(46,204,113,.25)}
+.btn-red{background:rgba(231,76,60,.12);color:var(--red);border:1px solid rgba(231,76,60,.3)}.btn-red:hover{background:rgba(231,76,60,.22)}
+.alert{border-radius:8px;padding:10px 14px;margin-bottom:14px;font-size:12px}
+.alert-err{background:rgba(231,76,60,.12);border:1px solid rgba(231,76,60,.28);color:#ff8a80}
+.alert-suc{background:rgba(46,204,113,.12);border:1px solid rgba(46,204,113,.28);color:#a5d6a7}
+.hidden{display:none!important}
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:999;display:flex;align-items:center;justify-content:center;padding:20px}
+.modal{background:var(--dark2);border:1px solid var(--border);border-radius:14px;padding:24px;width:480px;max-width:100%;max-height:90vh;overflow-y:auto}
+.modal-title{font-size:15px;font-weight:700;color:var(--gold);margin-bottom:16px;padding-bottom:10px;border-bottom:1px solid var(--border)}
+.text-green{color:var(--green)}.text-red{color:var(--red)}.text-gold{color:var(--gold)}.text-muted{color:var(--muted)}.fw6{font-weight:600}
+#toast{position:fixed;top:16px;right:16px;background:var(--card);border:1px solid var(--gold);border-radius:10px;padding:12px 16px;font-size:12px;z-index:9999;transform:translateX(400px);transition:.3s;max-width:260px}
+#toast.show{transform:none}#toast-title{font-weight:600;color:var(--gold);margin-bottom:2px}
+</style>
+{% block extra_head %}{% endblock %}
+</head>
+<body>
+<div id="toast"><div id="toast-title"></div><div id="toast-msg"></div></div>
+<div class="sb">
+  <div class="sb-logo">
+    <div class="sb-logo-t">👑 Admin Panel</div>
+    <div class="sb-logo-s">Renmark Biz Control Center</div>
+  </div>
+  <div class="nav-sec">
+    <div class="nav-lbl">Dashboard</div>
+    <a href="/admin" class="nav-a {% block pg_ad %}{% endblock %}">📊 Overview</a>
+  </div>
+  <div class="nav-sec">
+    <div class="nav-lbl">Members</div>
+    <a href="/admin/users" class="nav-a {% block pg_au %}{% endblock %}">👥 All Members</a>
+    <a href="/admin/payments" class="nav-a {% block pg_payments %}{% endblock %}">💳 Payment Requests</a>
+    <a href="/admin/kyc" class="nav-a {% block pg_kyc %}{% endblock %}">🪪 KYC Verification</a>
+    <a href="/admin/payouts" class="nav-a {% block pg_payouts %}{% endblock %}">💰 Payouts</a>
+  </div>
+  <div class="nav-sec">
+    <div class="nav-lbl">Business</div>
+    <a href="/admin/products" class="nav-a {% block pg_ap %}{% endblock %}">📦 Products</a>
+    <a href="/admin/sales" class="nav-a {% block pg_as %}{% endblock %}">🧾 Sales</a>
+    <a href="/admin/commissions" class="nav-a {% block pg_ac %}{% endblock %}">📈 Commissions</a>
+  </div>
+  <div class="nav-sec">
+    <div class="nav-lbl">Website</div>
+    <a href="/admin/cms" class="nav-a {% block pg_cms %}{% endblock %}">🖊️ Edit Content</a>
+    <a href="/admin/notices" class="nav-a {% block pg_notices %}{% endblock %}">📢 Notices</a>
+  </div>
+  <div class="nav-sec">
+    <div class="nav-lbl">System</div>
+    <a href="/admin/offers" class="nav-a {% block pg_offers %}{% endblock %}">🎯 Offers</a>
+    <a href="/admin/infinity_fund" class="nav-a {% block pg_infinity %}{% endblock %}">♾️ Infinity Fund</a>
+    <a href="/admin/settings" class="nav-a {% block pg_settings %}{% endblock %}">⚙️ Settings</a>
+    <a href="/admin/backup" class="nav-a">⬇️ Backup DB</a>
+    <a href="/admin/backup/export_csv" class="nav-a">📊 Export CSV</a>
+    <a href="/" class="nav-a">🌐 View Website</a>
+    <a href="/admin/logout" class="nav-a">🚪 Logout</a>
+  </div>
+</div>
+<div class="main">
+  {% block topbar %}{% endblock %}
+  <div class="content">{% block content %}{% endblock %}</div>
+</div>
+<script>
+function toast(title,msg,ms=3200){const t=document.getElementById('toast');document.getElementById('toast-title').textContent=title;document.getElementById('toast-msg').textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),ms);}
+async function post(url,data){const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});return r.json();}
+function fmt(n){return '₹'+Number(n).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});}
+</script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

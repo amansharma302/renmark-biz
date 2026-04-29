@@ -1,0 +1,84 @@
+{% extends "member/base.html" %}
+{% block title %}Level Income{% endblock %}
+{% block pg_levels %}active{% endblock %}
+{% block content %}
+<div class="page-title">Level Income</div>
+<div class="page-sub">Your commission earnings breakdown</div>
+
+{% set inf_rate = get_config('infinity_commission_rate','300') %}
+
+<!-- Summary Stats -->
+<div class="g3" style="margin-bottom:18px">
+  <div class="stat">
+    <div class="stat-lbl">Total Commission Earned</div>
+    <div class="stat-val">{% set total=namespace(v=0) %}{% for ld in level_data %}{% set total.v = total.v + ld.total %}{% endfor %}{{ inr(total.v) }}</div>
+  </div>
+  <div class="stat">
+    <div class="stat-lbl">Active Levels</div>
+    <div class="stat-val">{% set active=namespace(v=0) %}{% for ld in level_data %}{% if ld.count > 0 %}{% set active.v = active.v + 1 %}{% endif %}{% endfor %}{{ active.v }}</div>
+  </div>
+  <div class="stat">
+    <div class="stat-lbl">Total Members in Network</div>
+    <div class="stat-val">{{ u.total_team }}</div>
+  </div>
+</div>
+
+<!-- Level 1-3 (configurable rates) -->
+<div class="card">
+  <div class="card-title">Levels 1–3 (Individual Rates)</div>
+  <table>
+    <thead><tr>
+      <th>Level</th><th>Rate per Joining</th><th>Members Joined</th><th>Total Earned</th>
+    </tr></thead>
+    <tbody>
+    {% for ld in level_data %}
+    {% if ld.depth <= 3 %}
+    <tr>
+      <td><span class="b b-gold">Level {{ ld.depth }}</span></td>
+      <td class="fw6 text-gold">{{ inr(ld.rate) }}</td>
+      <td>{{ ld.count }}</td>
+      <td class="fw6 {% if ld.total > 0 %}text-green{% else %}text-muted{% endif %}">{{ inr(ld.total) }}</td>
+    </tr>
+    {% endif %}
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<!-- Level 4+ Infinity -->
+<div class="card">
+  <div class="card-title">Level 4 to Infinity ♾️ (Flat Rate)</div>
+  <div style="font-size:12px;color:var(--muted);margin-bottom:14px">
+    All levels from 4 onwards earn <strong style="color:var(--gold)">{{ inr(inf_rate) }} per joining</strong> — no depth limit, unlimited levels.
+  </div>
+  {% set inf_total = namespace(v=0) %}
+  {% set inf_count = namespace(v=0) %}
+  {% for ld in level_data %}
+    {% if ld.depth >= 4 %}
+      {% set inf_total.v = inf_total.v + ld.total %}
+      {% set inf_count.v = inf_count.v + ld.count %}
+    {% endif %}
+  {% endfor %}
+  <div class="g3">
+    <div class="stat">
+      <div class="stat-lbl">Rate per Joining</div>
+      <div class="stat-val">{{ inr(inf_rate) }}</div>
+      <div class="stat-ch">Level 4 to ∞</div>
+    </div>
+    <div class="stat">
+      <div class="stat-lbl">Total Joinings (L4+)</div>
+      <div class="stat-val">{{ inf_count.v }}</div>
+    </div>
+    <div class="stat">
+      <div class="stat-lbl">Total Earned (L4+)</div>
+      <div class="stat-val text-green">{{ inr(inf_total.v) }}</div>
+    </div>
+  </div>
+</div>
+
+<!-- Infinity Fund Note -->
+<div style="background:rgba(201,168,76,.08);border:1px solid var(--border);border-radius:10px;padding:14px;font-size:12px;color:var(--muted);line-height:1.8">
+  <strong style="color:var(--gold)">ℹ️ About Infinity Fund Deductions:</strong><br>
+  From Level 4 onwards, every <strong>even-numbered joining</strong> (4th, 6th, 8th...) has its commission deducted to the Infinity Fund as a service charge. This is visible as your <strong>Infinity Balance</strong> on your dashboard.
+</div>
+{% endblock %}

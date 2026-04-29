@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}My Team{% endblock %}
+{% block pg_team %}active{% endblock %}
+{% block topbar %}<div class="topbar"><div class="topbar-t">👥 My Team</div></div>{% endblock %}
+{% block content %}
+<div class="page-title">👥 My Referral Network</div>
+<div class="page-sub">Total team: {{ u.total_team }} members across 10 levels</div>
+
+<div class="g2" style="margin-bottom:18px">
+  <div class="card">
+    <div class="card-title">📊 Team by Level</div>
+    {% for row in team_by_level %}
+    <div style="display:flex;align-items:center;gap:12px;padding:9px 0;border-bottom:1px solid rgba(201,168,76,.06)">
+      <div style="width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,var(--gold),var(--gold-d));display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:var(--dark);flex-shrink:0">L{{ row.level_depth }}</div>
+      <div style="flex:1">
+        <div style="font-size:13px;font-weight:600">Level {{ row.level_depth }} {% if row.level_depth==1 %}(Direct){% endif %}</div>
+        <div style="font-size:11px;color:var(--muted)">{{ row.cnt }} members</div>
+      </div>
+      {% set comm_row = total_comm|selectattr('level_depth','eq',row.level_depth)|first %}
+      <div class="text-green fw6">{% if comm_row %}{{ inr(comm_row.total) }}{% else %}₹0{% endif %}</div>
+    </div>
+    {% else %}
+    <div style="text-align:center;padding:20px;color:var(--muted);font-size:12px">No team members yet. Share your referral link!</div>
+    {% endfor %}
+  </div>
+
+  <div class="card">
+    <div class="card-title">💰 Commission by Level</div>
+    {% for row in total_comm %}
+    <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid rgba(201,168,76,.06);font-size:12px">
+      <span style="color:var(--muted)">Level {{ row.level_depth }}</span>
+      <span>{{ row.count }} joinings</span>
+      <span class="text-green fw6">{{ inr(row.total) }}</span>
+    </div>
+    {% else %}
+    <div style="text-align:center;padding:20px;color:var(--muted);font-size:12px">No commissions yet</div>
+    {% endfor %}
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-title">👥 My Direct Referrals ({{ directs|length }})</div>
+  {% if directs %}
+  <table>
+    <tr><th>Member ID</th><th>Name</th><th>Joined</th><th>Their Directs</th><th>Status</th></tr>
+    {% for m in directs %}
+    <tr>
+      <td class="text-gold">{{ m.member_id }}</td>
+      <td>{{ m.name }}</td>
+      <td style="color:var(--muted)">{{ m.created_at[:10] }}</td>
+      <td>{{ m.my_direct }}</td>
+      <td><span class="b b-green">Active</span></td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% else %}
+  <div style="text-align:center;padding:24px;color:var(--muted);font-size:13px">
+    No direct referrals yet.<br>Share your referral link: <b style="color:var(--gold)">http://localhost:5000/login?ref={{ u.member_id }}</b>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

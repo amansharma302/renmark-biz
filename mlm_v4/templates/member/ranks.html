@@ -1,0 +1,41 @@
+{% extends "member/base.html" %}
+{% block title %}Ranks & Rewards{% endblock %}
+{% block pg_ranks %}active{% endblock %}
+{% block topbar %}<div class="topbar"><div class="topbar-t">🏅 Ranks & Rewards</div></div>{% endblock %}
+{% block content %}
+<div class="page-title">🏅 Rank & Reward System</div>
+<div class="page-sub">Current rank: {{ stars(u.current_rank) }} {{ u.current_rank ~ ' Star' if u.current_rank else 'New Member' }} | Direct joins: {{ u.direct_count }}</div>
+
+<div class="card">
+  <div class="card-title">⭐ Star Ranking (Level 1–10)</div>
+  <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:10px">
+    {% for star, needed in RANKS.items() %}
+    {% set achieved = u.direct_count >= needed %}
+    {% set pct = [((u.direct_count / needed) * 100)|round|int, 100]|min %}
+    <div style="background:var(--dark3);border:1px solid {% if achieved %}var(--gold){% else %}var(--border){% endif %};border-radius:10px;padding:14px;text-align:center;position:relative">
+      {% if achieved %}<div style="position:absolute;top:6px;right:8px;color:var(--green);font-size:12px">✓</div>{% endif %}
+      <div style="font-size:{{ star * 2 + 8 }}px;margin-bottom:6px">{{ '⭐' * star }}</div>
+      <div style="font-size:12px;font-weight:600">{{ star }} Star</div>
+      <div style="font-size:10px;color:var(--muted);margin:3px 0">{{ '{:,}'.format(needed) }} joins</div>
+      <div class="pbar"><div class="pfill" style="width:{{ pct }}%"></div></div>
+      <div style="font-size:10px;color:var(--muted);margin-top:4px">{{ [u.direct_count, needed]|min }}/{{ needed }}</div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-title">🏆 Mega Awards (Level 11–15)</div>
+  {% for lvl, info in MEGA_AWARDS.items() %}
+  {% set icons = {11:'🦸',12:'🌟',13:'💎',14:'🏆',15:'👑'} %}
+  <div style="display:flex;align-items:center;gap:14px;padding:14px;border:1px solid var(--border);border-radius:10px;margin-bottom:8px">
+    <div style="font-size:32px">{{ icons[lvl] }}</div>
+    <div style="flex:1">
+      <div style="font-size:14px;font-weight:600">{{ info.name }}</div>
+      <div style="font-size:11px;color:var(--muted)">{{ '{:,}'.format(info.joins) }} total team joins required</div>
+    </div>
+    <span class="b b-gold">Level {{ lvl }}</span>
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}

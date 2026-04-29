@@ -1,0 +1,213 @@
+{% extends "member/base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block pg_dash %}active{% endblock %}
+{% block content %}
+<div class="page-title">Dashboard</div>
+<div class="page-sub">Welcome back, {{ u.name }} — Member ID: {{ u.member_id }}</div>
+
+<!-- Notices -->
+{% if notices %}
+{% for n in notices %}
+<div class="alert {% if n.type=='success' %}alert-suc{% elif n.type=='warning' or n.type=='alert' %}alert-err{% else %}alert-info{% endif %}" style="margin-bottom:10px">
+  <strong>{{ n.title }}</strong>{% if n.body %} — {{ n.body }}{% endif %}
+</div>
+{% endfor %}
+{% endif %}
+
+{% if not u.package_approved %}
+<div class="alert alert-err" style="margin-bottom:14px;font-size:13px">
+  🔒 <strong>Account Unqualified</strong> — Your account is created but not yet activated.
+  To activate, purchase the <strong>₹{{ '{:,.0f}'.format(get_joining_fee()) }} Joining Package</strong> at any authorized store or online.
+  Your Member ID is <strong>{{ u.member_id }}</strong> — share this with your store.
+  <br><br>
+  Once your payment is collected and approved, your account will be activated automatically and all commissions will start flowing.
+</div>
+{% elif u.kyc_status != 'approved' %}
+<div class="alert" style="background:rgba(201,168,76,.1);border:1px solid var(--border);color:var(--gold);margin-bottom:14px">
+  ⚠️ <strong>Action Required:</strong> Please upload your KYC documents to unlock all features.
+  <a href="/kyc" style="color:var(--gold);text-decoration:underline;margin-left:8px">Upload KYC →</a>
+</div>
+{% endif %}
+
+<!-- Stats -->
+<div class="g4" style="margin-bottom:18px">
+  <div class="stat">
+    <div class="stat-lbl">Wallet Balance</div>
+    <div class="stat-val">{{ inr(u.wallet_balance) }}</div>
+    <div class="stat-ch">Total Earned: {{ inr(u.total_earned) }}</div>
+  </div>
+  <div class="stat">
+    <div class="stat-lbl">Direct Members</div>
+    <div class="stat-val">{{ u.direct_count }}</div>
+    <div class="stat-ch">Total Team: {{ u.total_team }}</div>
+  </div>
+  <div class="stat">
+    <div class="stat-lbl">Total Withdrawn</div>
+    <div class="stat-val">{{ inr(u.total_withdrawn) }}</div>
+    <div class="stat-ch">Via admin payout</div>
+  </div>
+  <div class="stat">
+    <div class="stat-lbl">Current Rank</div>
+    <div class="stat-val">{{ stars(u.current_rank) or 'New' }}</div>
+    <div class="stat-ch">{{ u.current_rank ~ ' Star' if u.current_rank else 'No rank yet' }}</div>
+  </div>
+  <div class="stat">
+    <div class="stat-lbl">♾️ Infinity Fund</div>
+    <div class="stat-val">{{ inr(u.infinity_balance or 0) }}</div>
+    <div class="stat-ch" style="font-size:10px">Service charge (non-withdrawable)</div>
+  </div>
+</div>
+
+<div class="g2">
+  <!-- Rank Progress -->
+  <div class="card">
+    <div class="card-title">Rank Progress</div>
+    {% if next_rank_n <= 10 %}
+    <div style="font-size:12px;color:var(--muted);margin-bottom:8px">Progress to {{ next_rank_n }} Star Rank</div>
+    <div style="background:var(--dark3);border-radius:4px;height:8px;margin-bottom:8px">
+      <div style="width:{{ rank_progress }}%;background:linear-gradient(90deg,var(--gold-d),var(--gold));height:100%;border-radius:4px;transition:.3s"></div>
+    </div>
+    <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--muted)">
+      <span>{{ u.direct_count }} direct joins</span>
+      <span>{{ next_rank_joins }} more needed</span>
+    </div>
+    {% else %}
+    <div style="color:var(--gold);font-size:14px;font-weight:600">🏆 Maximum rank achieved!</div>
+    {% endif %}
+    <div style="margin-top:14px;font-size:11px;color:var(--muted)">
+      <a href="/ranks" style="color:var(--gold)">View all ranks →</a>
+    </div>
+  </div>
+
+  <!-- Gift Card -->
+  <div class="card">
+    <div class="card-title">Gift Card</div>
+    {% if card %}
+    <div style="font-size:11px;color:var(--muted);margin-bottom:4px">Card Number</div>
+    <div style="font-family:monospace;font-size:14px;font-weight:700;letter-spacing:2px;color:var(--gold);margin-bottom:10px">{{ card.card_number }}</div>
+    <div style="display:flex;justify-content:space-between;margin-bottom:6px">
+      <span style="font-size:12px;color:var(--muted)">Available Balance</span>
+      <span style="font-size:18px;font-weight:700;color:var(--green)">{{ inr(card.current_balance) }}</span>
+    </div>
+    <div style="background:var(--dark3);border-radius:4px;height:6px">
+      <div style="width:{{ ((card.current_balance / card.original_value) * 100)|round|int }}%;background:linear-gradient(90deg,var(--green),#27ae60);height:100%;border-radius:4px"></div>
+    </div>
+    <div style="font-size:10px;color:var(--muted);margin-top:4px">Original Value: {{ inr(card.original_value) }}</div>
+    {% else %}
+    <div style="color:var(--muted);font-size:13px">Gift card will be issued after package activation.</div>
+    {% endif %}
+    <a href="/giftcard" style="display:block;margin-top:10px;font-size:11px;color:var(--gold)">View card details →</a>
+  </div>
+</div>
+
+<div class="g2">
+  <!-- Recent Transactions -->
+  <div class="card">
+    <div class="card-title">Recent Transactions</div>
+    {% if recent_tx %}
+    <table>
+      <thead><tr><th>Type</th><th>Description</th><th>Amount</th><th>Date</th></tr></thead>
+      <tbody>
+      {% for tx in recent_tx %}
+      <tr>
+        <td><span class="b {% if tx.type=='credit' %}b-green{% else %}b-red{% endif %}">{{ tx.type|capitalize }}</span></td>
+        <td style="color:var(--muted);font-size:11px">{{ tx.description or tx.category }}</td>
+        <td class="fw6 {% if tx.type=='credit' %}text-green{% else %}text-red{% endif %}">
+          {{ '+' if tx.type=='credit' else '-' }}{{ inr(tx.amount) }}
+        </td>
+        <td style="color:var(--muted);font-size:10px">{{ tx.created_at[:16] if tx.created_at else '' }}</td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <div style="color:var(--muted);font-size:13px;text-align:center;padding:20px">No transactions yet. Start referring to earn commissions!</div>
+    {% endif %}
+    <a href="/wallet" style="display:block;margin-top:10px;font-size:11px;color:var(--gold)">View all transactions →</a>
+  </div>
+
+  <!-- Level Income Summary -->
+  <div class="card">
+    <div class="card-title">Commission Income Summary</div>
+    {% if level_summary %}
+    <table>
+      <thead><tr><th>Level</th><th>Rate</th><th>Members</th><th>Earned</th></tr></thead>
+      <tbody>
+      {% set inf_total = namespace(v=0) %}
+      {% set inf_count = namespace(v=0) %}
+      {% for ls in level_summary %}
+        {% if ls.level_depth <= 3 %}
+        <tr>
+          <td><span class="b b-gold">Level {{ ls.level_depth }}</span></td>
+          <td style="color:var(--muted);font-size:11px">{{ inr(COMM.get(ls.level_depth, 0)) }}</td>
+          <td>{{ ls.cnt }}</td>
+          <td class="fw6 text-green">{{ inr(ls.total) }}</td>
+        </tr>
+        {% else %}
+          {% set inf_total.v = inf_total.v + ls.total %}
+          {% set inf_count.v = inf_count.v + ls.cnt %}
+        {% endif %}
+      {% endfor %}
+      {% if inf_count.v > 0 %}
+      <tr style="border-top:1px solid var(--border)">
+        <td><span class="b b-blue">Level 4–∞</span></td>
+        <td style="color:var(--muted);font-size:11px">{{ inr(get_config('infinity_commission_rate','300')) }}</td>
+        <td>{{ inf_count.v }}</td>
+        <td class="fw6 text-green">{{ inr(inf_total.v) }}</td>
+      </tr>
+      {% endif %}
+      </tbody>
+    </table>
+    {% else %}
+    <div style="color:var(--muted);font-size:13px;text-align:center;padding:20px">No commissions yet. Refer members to start earning!</div>
+    {% endif %}
+    <a href="/levels" style="display:block;margin-top:10px;font-size:11px;color:var(--gold)">View full breakdown →</a>
+  </div>
+</div>
+
+<!-- Payout History -->
+{% if payouts %}
+<div class="card">
+  <div class="card-title">Recent Payouts</div>
+  <table>
+    <thead><tr><th>Payout ID</th><th>Gross Amount</th><th>TDS (2%)</th><th>Admin Fee (5%)</th><th>Net Paid</th><th>Status</th><th>Date</th></tr></thead>
+    <tbody>
+    {% for p in payouts %}
+    <tr>
+      <td>#{{ p.id }}</td>
+      <td>{{ inr(p.payout_amount) }}</td>
+      <td class="text-red" style="font-size:11px">-{{ inr(p.tds_amount) }}</td>
+      <td class="text-red" style="font-size:11px">-{{ inr(p.admin_fee) }}</td>
+      <td class="fw6 text-green">{{ inr(p.net_amount) }}</td>
+      <td><span class="b {% if p.status=='transferred' %}b-green{% elif p.status=='generated' %}b-gold{% else %}b-muted{% endif %}">{{ p.status|capitalize }}</span></td>
+      <td style="font-size:11px;color:var(--muted)">{{ p.generated_at[:10] }}</td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  <a href="/wallet" style="display:block;margin-top:10px;font-size:11px;color:var(--gold)">View all payouts →</a>
+</div>
+{% endif %}
+
+<div style="background:var(--card);border:1px solid var(--border);border-radius:11px;padding:16px;font-size:12px;color:var(--muted)">
+  ℹ️ <strong style="color:var(--text)">How payouts work:</strong> Your earnings accumulate in your wallet. Admin generates payouts periodically — amount is transferred directly to your bank account after TDS (2%) and admin fee (5%) deduction.
+</div>
+{% endblock %}
+
+<!-- AI CHAT WIDGET (member has full context) -->
+<script>
+window.LOGGED_IN_USER = {
+  logged_in: true,
+  name: "{{ u.name }}",
+  member_id: "{{ u.member_id }}",
+  wallet: {{ u.wallet_balance or 0 }},
+  card_balance: {% if card %}{{ card.current_balance }}{% else %}0{% endif %},
+  team: {{ u.total_team or 0 }},
+  direct: {{ u.direct_count or 0 }},
+  rank: "{{ (u.current_rank|string + ' Star') if u.current_rank else 'New Member' }}",
+  kyc_status: "{{ u.kyc_status or 'pending' }}",
+  package_approved: {{ 'true' if u.package_approved else 'false' }},
+  role: "{{ u.role }}"
+};
+</script>
+{% include 'website/chat_widget.html' %}

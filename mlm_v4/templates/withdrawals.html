@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}Admin — Withdrawals{% endblock %}
+{% block pg_admin_wd %}active{% endblock %}
+{% block topbar %}<div class="topbar"><div class="topbar-t">💸 Withdrawal Approvals</div></div>{% endblock %}
+{% block content %}
+<div class="page-title">💸 Withdrawal Requests</div>
+<div class="page-sub">{{ wds|selectattr('status','eq','pending')|list|length }} pending requests</div>
+<div id="wd-msg" class="alert hidden" style="margin-bottom:14px"></div>
+<div class="card">
+  <table>
+    <tr><th>ID</th><th>Member</th><th>Requested</th><th>TDS</th><th>Fee</th><th>Net Pay</th><th>Bank</th><th>Date</th><th>Status</th><th>Action</th></tr>
+    {% for w in wds %}
+    <tr id="wd-row-{{ w.id }}">
+      <td class="text-gold">#{{ w.id }}</td>
+      <td>{{ w.name }}<br><span style="font-size:10px;color:var(--muted)">{{ w.member_id }}</span></td>
+      <td class="fw6">{{ inr(w.requested_amt) }}</td>
+      <td class="text-red">{{ inr(w.tds_amount) }}</td>
+      <td class="text-red">{{ inr(w.admin_fee) }}</td>
+      <td class="text-green fw6">{{ inr(w.net_amount) }}</td>
+      <td style="font-size:11px;color:var(--muted)">{{ w.bank_ifsc }}<br>{{ w.bank_account[:6] }}XX</td>
+      <td style="color:var(--muted)">{{ w.requested_at[:10] }}</td>
+      <td>
+        {% if w.status=='pending' %}<span class="b b-gold">Pending</span>
+        {% elif w.status=='approved' %}<span class="b b-green">Approved</span>
+        {% elif w.status=='rejected' %}<span class="b b-red">Rejected</span>
+        {% else %}<span class="b b-muted">{{ w.status }}</span>{% endif %}
+      </td>
+      <td>
+        {% if w.status=='pending' %}
+        <button class="btn-approve" onclick="wdAction({{ w.id }},'approve')">✓ Approve</button>
+        <button class="btn-reject" onclick="wdAction({{ w.id }},'reject')">✗ Reject</button>
+        {% else %}
+        <span style="font-size:11px;color:var(--muted)">{{ w.processed_at[:10] if w.processed_at else '—' }}</span>
+        {% endif %}
+      </td>
+    </tr>
+    {% else %}
+    <tr><td colspan="10" style="text-align:center;padding:20px;color:var(--muted)">No withdrawal requests</td></tr>
+    {% endfor %}
+  </table>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+async function wdAction(id,action){
+  const note=action==='reject'?prompt('Rejection reason (optional):'):'';
+  if(action==='reject'&&note===null) return;
+  const d=await post('/admin/withdrawals',{wd_id:id,action,note:note||''});
+  const el=document.getElementById('wd-msg');
+  el.className='alert '+(d.ok?'alert-suc':'alert-err');
+  el.textContent=d.ok?d.msg:d.error;
+  el.classList.remove('hidden');
+  if(d.ok){
+    const row=document.getElementById('wd-row-'+id);
+    row.style.opacity='.4';
+    row.querySelectorAll('button').forEach(b=>b.remove());
+  }
+}
+</script>
+{% endblock %}

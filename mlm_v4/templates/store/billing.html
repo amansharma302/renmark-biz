@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{ u.store_name or u.name }} — Store Billing</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Epilogue:wght@700;800&family=Inter:wght@400;600;700&display=swap" rel="stylesheet"/>
+<style>
+body{font-family:'Inter',sans-serif;overflow:hidden;height:100vh}
+.press:active{transform:scale(0.97)}
+::-webkit-scrollbar{width:4px}::-webkit-scrollbar-thumb{background:#ccc;border-radius:2px}
+@media print{ #noPrint{display:none!important} body{overflow:auto;height:auto} .receipt-print{display:block!important} }
+</style>
+</head>
+<body class="bg-gray-50 flex flex-col h-screen">
+
+<!-- TOP BAR -->
+<div id="noPrint" class="bg-emerald-900 text-white px-5 py-3 flex items-center justify-between flex-shrink-0">
+  <div class="flex items-center gap-3">
+    <span class="text-xl">🏪</span>
+    <div>
+      <div class="font-bold text-sm" style="font-family:Epilogue">{{ u.store_name or u.name }}</div>
+      <div class="text-emerald-300 text-xs">{{ u.member_id }} | Store Billing Panel</div>
+    </div>
+  </div>
+  <div class="flex items-center gap-2 text-xs">
+    <div class="bg-emerald-800 rounded-lg px-3 py-1.5">Today Bills: <b>{{ today_stats.count or 0 }}</b></div>
+    <div class="bg-emerald-800 rounded-lg px-3 py-1.5">Sales: <b class="text-lime-400">₹{{ '{:,.0f}'.format(today_stats.total or 0) }}</b></div>
+    {% if pending_cash %}
+    <button onclick="document.getElementById('cashModal').classList.remove('hidden')" class="bg-yellow-500 text-yellow-950 px-3 py-1.5 rounded-lg font-bold">⚠️ {{ pending_cash|length }} Pending Cash</button>
+    {% endif %}
+    <a href="/store/bills" class="bg-white/10 hover:bg-white/20 px-3 py-1.5 rounded-lg">📋 Bills</a>
+    <a href="/store/logout" class="bg-white/10 hover:bg-white/20 px-3 py-1.5 rounded-lg">🚪 Logout</a>
+  </div>
+</div>
+
+<div id="noPrint" class="flex flex-1 overflow-hidden">
+  <!-- PRODUCTS -->
+  <div class="flex flex-col bg-white border-r border-gray-100" style="width:58%">
+    <div class="p-3 border-b bg-gray-50">
+      <input id="prodSearch" placeholder="🔍 Search products..." oninput="filterProds()" class="w-full border border-gray-200 rounded-xl px-4 py-2 text-sm bg-white focus:outline-none focus:border-lime-400">
+    </div>
+    <div class="flex gap-2 px-3 py-2 border-b overflow-x-auto flex-shrink-0" style="scrollbar-width:none">
+      <button onclick="filterCat('all',this)" class="cat-btn px-4 py-1.5 rounded-full text-xs font-bold whitespace-nowrap bg-emerald-800 text-white">All</button>
+      {% for cat in cats %}
+      <button onclick="filterCat('{{ cat }}',this)" class="cat-btn px-4 py-1.5 rounded-full text-xs font-bold whitespace-nowrap bg-gray-100 text-gray-600 hover:bg-gray-200">{{ cat }}</button>
+      {% endfor %}
+    </div>
+    <div class="flex-1 overflow-y-auto p-3">
+      <div class="grid grid-cols-2 sm:grid-cols-3 gap-2" id="prodGrid">
+        {% for p in products %}
+        <div class="prod-card border border-gray-200 rounded-2xl p-3 cursor-pointer hover:border-lime-400 hover:bg-lime-50 transition-all group"
+             data-id="{{ p.id }}" data-name="{{ p.name }}" data-price="{{ p.price }}" data-cat="{{ p.category }}"
+             onclick="addToCart({{ p.id }})">
+          {% if p.image_url %}<img src="{{ p.image_url }}" class="w-full h-16 object-cover rounded-xl mb-2">
+          {% else %}<div class="w-full h-16 bg-gradient-to-br from-lime-100 to-emerald-100 rounded-xl mb-2 flex items-center justify-center text-2xl">🌿</div>{% endif %}
+          <div class="font-bold text-xs text-gray-800 line-clamp-2">{{ p.name }}</div>
+          <div class="text-xs text-gray-400">{{ p.category }}</div>
+          <div class="font-black text-sm text-emerald-800 mt-1">₹{{ '{:,.0f}'.format(p.price) }}</div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <!-- BILL PANEL -->
+  <div class="flex flex-col flex-1 bg-white overflow-hidden">
+    <!-- Customer Lookup -->
+    <div class="p-3 border-b bg-lime-50 flex-shrink-0">
+      <div class="text-xs font-bold text-gray-500 uppercase tracking-wider mb-2">👤 Customer Lookup</div>
+      <div class="flex gap-2">
+        <input id="custQ" type="text" placeholder="Mobile number or Member ID (press Enter)" class="flex-1 border border-gray-200 rounded-xl px-3 py-2 text-sm bg-white focus:outline-none focus:border-lime-400">
+        <button onclick="fetchCust()" class="bg-emerald-800 text-white px-3 py-2 rounded-xl text-xs font-bold press">🔍 Fetch</button>
+        <button onclick="clrCust()" class="bg-gray-100 text-gray-600 px-3 py-2 rounded-xl text-xs press">✕</button>
+      </div>
+      <div id="custBox" class="hidden mt-2 bg-white border border-lime-300 rounded-xl p-3">
+        <div class="flex justify-between items-center">
+          <div><div id="cName" class="font-bold text-sm text-emerald-800"></div><div id="cMob" class="text-xs text-gray-400 mt-0.5"></div></div>
+          <div id="cCardInfo" class="hidden text-right">
+            <div class="text-xs text-gray-400">Gift Card Balance</div>
+            <div id="cBal" class="font-black text-lime-600 text-sm"></div>
+            <div class="text-xs text-gray-400">Max 50% of bill</div>
+          </div>
+          <div id="cNoCard" class="hidden text-xs text-orange-500 font-bold">No Gift Card</div>
+        </div>
+      </div>
+      <div id="custErr" class="hidden mt-2 text-xs text-red-500 bg-red-50 rounded-lg p-2"></div>
+    </div>
+
+    <!-- Cart -->
+    <div class="flex-1 overflow-y-auto p-3" id="cartDiv">
+      <div id="emptyMsg" class="flex flex-col items-center justify-center h-full text-gray-300">
+        <div class="text-4xl mb-2">🛒</div>
+        <div class="text-sm font-bold">Cart is empty</div>
+        <div class="text-xs">Click products on the left to add</div>
+      </div>
+    </div>
+
+    <!-- Summary -->
+    <div class="p-3 border-t bg-gray-50 flex-shrink-0">
+      <div class="flex justify-between text-xs text-gray-500 mb-1.5"><span>Subtotal</span><span id="sSub" class="font-bold text-gray-700">₹0</span></div>
+      <div class="flex items-center justify-between mb-1.5">
+        <span class="text-xs text-gray-500">Discount (₹)</span>
+        <input type="number" id="discI" value="0" min="0" oninput="recalc()" class="w-20 border border-gray-200 rounded-lg px-2 py-1 text-xs text-right font-bold bg-white focus:outline-none">
+      </div>
+      <div id="cRow" class="hidden flex justify-between text-xs text-lime-700 mb-1.5 font-bold"><span>💳 Gift Card Deducted</span><span id="sCard"></span></div>
+      <div class="flex justify-between font-black border-t border-gray-200 pt-2 mb-1"><span>Total</span><span id="sTot" class="text-emerald-800">₹0</span></div>
+      <div class="flex justify-between text-xs font-black text-emerald-700 mb-3"><span>💵 Cash to Collect</span><span id="sCash">₹0</span></div>
+      <button id="genBtn" onclick="genBill()" disabled class="w-full bg-lime-400 disabled:bg-gray-200 disabled:text-gray-400 text-emerald-950 font-black py-3 rounded-2xl text-sm press transition-all">🧾 Generate Bill & Print</button>
+    </div>
+  </div>
+</div>
+
+<!-- PRINT AREA -->
+<div class="receipt-print hidden" id="printArea"></div>
+
+<!-- SUCCESS MODAL -->
+<div id="modal" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
+  <div class="bg-white rounded-3xl p-6 w-full max-w-sm shadow-2xl">
+    <div class="text-center mb-4"><div class="text-4xl mb-2">✅</div><div class="font-black text-lg text-emerald-800">Bill Generated!</div><div id="mBillNo" class="text-xs text-gray-400 mt-1"></div></div>
+    <div id="mDetails" class="bg-gray-50 rounded-2xl p-4 mb-4 text-sm space-y-1.5"></div>
+    <div class="flex gap-2">
+      <button onclick="doPrint()" class="flex-1 bg-emerald-800 text-white font-bold py-3 rounded-2xl text-sm press">🖨️ Print Receipt</button>
+      <button onclick="newBill()" class="flex-1 bg-lime-400 text-emerald-950 font-black py-3 rounded-2xl text-sm press">➕ New Bill</button>
+    </div>
+  </div>
+</div>
+
+<!-- PENDING CASH COLLECTION MODAL -->
+{% if pending_cash %}
+<div id="cashModal" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
+  <div class="bg-white rounded-3xl p-6 w-full max-w-lg shadow-2xl">
+    <div class="flex justify-between items-center mb-4">
+      <div class="font-black text-lg text-emerald-800">⚠️ Pending Cash Collections</div>
+      <button onclick="document.getElementById('cashModal').classList.add('hidden')" class="text-gray-400 text-xl">×</button>
+    </div>
+    <p class="text-sm text-gray-500 mb-4">These members have requested to pay at store. Collect cash and approve to activate their membership.</p>
+    <div class="space-y-3 max-h-64 overflow-y-auto">
+      {% for pc in pending_cash %}
+      <div class="border border-gray-200 rounded-xl p-3 flex items-center justify-between">
+        <div>
+          <div class="font-bold text-sm">{{ pc.name }}</div>
+          <div class="text-xs text-gray-400">{{ pc.member_id }} | ₹{{ '{:,.0f}'.format(pc.amount) }}</div>
+        </div>
+        <button onclick="collectCash({{ pc.id }},this)" class="bg-lime-400 text-emerald-950 font-bold px-4 py-2 rounded-xl text-xs press">
+          ✓ Collect ₹{{ '{:,.0f}'.format(pc.amount) }}
+        </button>
+      </div>
+      {% endfor %}
+    </div>
+    <button onclick="document.getElementById('cashModal').classList.add('hidden')" class="w-full mt-4 bg-gray-100 text-gray-600 font-bold py-2.5 rounded-xl text-sm">Close</button>
+  </div>
+</div>
+{% endif %}
+
+<script>
+let cart={},custData=null,lastBill=null,activeCat='all';
+
+function addToCart(id){
+  const el=document.querySelector(`.prod-card[data-id="${id}"]`);
+  if(!el)return;
+  if(cart[id])cart[id].qty++;
+  else cart[id]={id:parseInt(id),name:el.dataset.name,price:parseFloat(el.dataset.price),qty:1};
+  el.style.borderColor='#86efac';el.style.background='#f0fdf4';
+  renderCart();
+}
+
+function chgQty(id,d){
+  if(!cart[id])return;
+  cart[id].qty+=d;
+  if(cart[id].qty<=0){
+    const el=document.querySelector(`.prod-card[data-id="${id}"]`);
+    if(el){el.style.borderColor='';el.style.background='';}
+    delete cart[id];
+  }
+  renderCart();
+}
+
+function renderCart(){
+  const div=document.getElementById('cartDiv');
+  const keys=Object.keys(cart);
+  document.getElementById('genBtn').disabled=keys.length===0;
+  div.querySelectorAll('.ci').forEach(e=>e.remove());
+  document.getElementById('emptyMsg').style.display=keys.length?'none':'flex';
+  keys.forEach(id=>{
+    const it=cart[id];
+    const el=document.createElement('div');
+    el.className='ci flex items-center gap-2 py-2 border-b border-gray-100';
+    el.innerHTML=`<div class="flex-1 min-w-0"><div class="font-bold text-xs text-gray-800 truncate">${it.name}</div><div class="text-xs text-gray-400">₹${it.price.toFixed(2)} each</div></div><div class="flex items-center gap-1"><button onclick="chgQty(${id},-1)" class="w-6 h-6 rounded-full bg-gray-100 hover:bg-red-50 text-xs font-black press">−</button><span class="font-black text-sm w-5 text-center">${it.qty}</span><button onclick="chgQty(${id},1)" class="w-6 h-6 rounded-full bg-gray-100 hover:bg-lime-50 text-xs font-black press">+</button></div><div class="font-black text-xs text-emerald-800 w-14 text-right">₹${(it.price*it.qty).toFixed(2)}</div><button onclick="delete cart[${id}];document.querySelector('.prod-card[data-id=\\'${id}\\']').style.borderColor='';document.querySelector('.prod-card[data-id=\\'${id}\\']').style.background='';renderCart()" class="text-red-400 text-base ml-1 press">×</button>`;
+    div.appendChild(el);
+  });
+  recalc();
+}
+
+async function fetchCust(){
+  const q=document.getElementById('custQ').value.trim();
+  if(!q)return;
+  document.getElementById('custErr').classList.add('hidden');
+  const d=await post('/store/fetch_customer',{query:q});
+  if(d.ok){
+    custData=d.customer;
+    document.getElementById('cName').textContent=d.customer.name+' ('+d.customer.member_id+')';
+    document.getElementById('cMob').textContent='📱 '+d.customer.mobile;
+    document.getElementById('custBox').classList.remove('hidden');
+    if(d.customer.card_id){document.getElementById('cCardInfo').classList.remove('hidden');document.getElementById('cNoCard').classList.add('hidden');document.getElementById('cBal').textContent='₹'+parseFloat(d.customer.card_balance).toLocaleString('en-IN');}
+    else{document.getElementById('cCardInfo').classList.add('hidden');document.getElementById('cNoCard').classList.remove('hidden');}
+    recalc();
+  } else {
+    document.getElementById('custErr').textContent=d.error;document.getElementById('custErr').classList.remove('hidden');
+    document.getElementById('custBox').classList.add('hidden');custData=null;recalc();
+  }
+}
+function clrCust(){custData=null;document.getElementById('custQ').value='';document.getElementById('custBox').classList.add('hidden');document.getElementById('custErr').classList.add('hidden');recalc();}
+
+function recalc(){
+  const sub=Object.values(cart).reduce((s,it)=>s+it.price*it.qty,0);
+  const disc=Math.max(0,parseFloat(document.getElementById('discI').value)||0);
+  const after=Math.max(0,sub-disc);
+  let cu=0;
+  if(custData&&custData.card_id){cu=Math.min(after*0.5,parseFloat(custData.card_balance));cu=Math.round(cu*100)/100;}
+  const cash=Math.round((after-cu)*100)/100;
+  document.getElementById('sSub').textContent=fmt(sub);
+  document.getElementById('sTot').textContent=fmt(after);
+  document.getElementById('sCash').textContent=fmt(cash);
+  const cr=document.getElementById('cRow');
+  if(cu>0){cr.classList.remove('hidden');document.getElementById('sCard').textContent='-'+fmt(cu);}
+  else cr.classList.add('hidden');
+}
+
+async function genBill(){
+  if(Object.keys(cart).length===0)return;
+  const btn=document.getElementById('genBtn');btn.disabled=true;btn.textContent='Processing...';
+  const d=await post('/store/create_bill',{
+    items:Object.values(cart).map(it=>({id:it.id,qty:it.qty})),
+    discount:parseFloat(document.getElementById('discI').value)||0,
+    customer_name:custData?custData.name:'',customer_mobile:custData?custData.mobile:'',
+    card_id:custData?custData.card_id:null,
+  });
+  btn.disabled=false;btn.textContent='🧾 Generate Bill & Print';
+  if(d.ok){lastBill=d;showModal(d);buildPrint(d);}
+  else alert('Error: '+d.error);
+}
+
+function showModal(d){
+  document.getElementById('mBillNo').textContent=d.bill_number;
+  document.getElementById('mDetails').innerHTML=`
+    <div class="flex justify-between"><span class="text-gray-500">Subtotal</span><span class="font-bold">₹${parseFloat(d.bill.subtotal).toFixed(2)}</span></div>
+    ${parseFloat(d.bill.discount)>0?`<div class="flex justify-between"><span class="text-gray-500">Discount</span><span>-₹${parseFloat(d.bill.discount).toFixed(2)}</span></div>`:''}
+    ${d.card_used>0?`<div class="flex justify-between text-lime-700"><span>Gift Card Used</span><span>-₹${parseFloat(d.card_used).toFixed(2)}</span></div>`:''}
+    <div class="flex justify-between font-black text-base text-emerald-800 border-t border-gray-100 pt-2 mt-1"><span>💵 Cash Collected</span><span>₹${parseFloat(d.cash_amount).toFixed(2)}</span></div>`;
+  document.getElementById('modal').classList.remove('hidden');
+}
+
+function buildPrint(d){
+  document.getElementById('printArea').innerHTML=`
+    <div style="max-width:320px;margin:auto;font-family:Courier New,monospace;font-size:12px;padding:16px">
+      <div style="text-align:center;font-size:16px;font-weight:900">{{ u.store_name or u.name }}</div>
+      <div style="text-align:center;font-size:10px;color:#666;margin:4px 0">Bill No: ${d.bill_number}<br>${new Date().toLocaleString('en-IN')}${d.bill.customer_name?'<br>Customer: '+d.bill.customer_name:''}</div>
+      <hr style="border:1px dashed #aaa;margin:8px 0">
+      ${d.items.map(it=>`<div style="display:flex;justify-content:space-between;margin:3px 0"><span>${it.product_name} x${it.qty}</span><span>₹${parseFloat(it.total).toFixed(2)}</span></div>`).join('')}
+      <hr style="border:1px dashed #aaa;margin:8px 0">
+      <div style="display:flex;justify-content:space-between;margin:3px 0"><span>Subtotal</span><span>₹${parseFloat(d.bill.subtotal).toFixed(2)}</span></div>
+      ${parseFloat(d.bill.discount)>0?`<div style="display:flex;justify-content:space-between;margin:3px 0"><span>Discount</span><span>-₹${parseFloat(d.bill.discount).toFixed(2)}</span></div>`:''}
+      ${d.card_used>0?`<div style="display:flex;justify-content:space-between;margin:3px 0;color:#166534;font-weight:bold"><span>Gift Card</span><span>-₹${parseFloat(d.card_used).toFixed(2)}</span></div>`:''}
+      <div style="display:flex;justify-content:space-between;margin:6px 0;font-weight:900;font-size:14px;border-top:1px solid #333;padding-top:5px"><span>TOTAL</span><span>₹${parseFloat(d.bill.total_amount).toFixed(2)}</span></div>
+      <div style="display:flex;justify-content:space-between;font-weight:bold;font-size:14px"><span>CASH PAID</span><span>₹${parseFloat(d.cash_amount).toFixed(2)}</span></div>
+      <hr style="border:1px dashed #aaa;margin:8px 0">
+      <div style="text-align:center;font-size:10px;color:#666">Thank you! Visit Again 🙏<br>Renmark Biz</div>
+    </div>`;
+}
+
+function doPrint(){const c=document.getElementById('printArea').innerHTML;const w=window.open('','_blank','width=400,height=600');w.document.write(`<html><head><title>Receipt</title></head><body style="font-family:Courier New;padding:10px">${c}</body></html>`);w.document.close();setTimeout(()=>w.print(),300);}
+function newBill(){cart={};custData=null;document.getElementById('modal').classList.add('hidden');document.getElementById('custQ').value='';document.getElementById('custBox').classList.add('hidden');document.getElementById('discI').value='0';document.querySelectorAll('.prod-card').forEach(c=>{c.style.borderColor='';c.style.background='';});renderCart();location.reload();}
+
+function filterCat(cat,el){
+  activeCat=cat;
+  document.querySelectorAll('.cat-btn').forEach(b=>{b.className='cat-btn px-4 py-1.5 rounded-full text-xs font-bold whitespace-nowrap bg-gray-100 text-gray-600 hover:bg-gray-200';});
+  el.className='cat-btn px-4 py-1.5 rounded-full text-xs font-bold whitespace-nowrap bg-emerald-800 text-white';
+  filterProds();
+}
+function filterProds(){const q=document.getElementById('prodSearch').value.toLowerCase();document.querySelectorAll('.prod-card').forEach(c=>{c.style.display=((!q||c.dataset.name.toLowerCase().includes(q))&&(activeCat==='all'||c.dataset.cat===activeCat))?'':'none';});}
+
+async function collectCash(prId,btn){
+  if(!confirm('Confirm cash collected? This will activate the member\'s account.'))return;
+  btn.disabled=true;btn.textContent='Processing...';
+  const d=await post('/store/collect_cash',{pr_id:prId});
+  if(d.ok){btn.textContent='✓ Done';btn.closest('div.border').style.background='#f0fdf4';setTimeout(()=>location.reload(),1000);}
+  else{alert(d.error);btn.disabled=false;btn.textContent='Collect Cash';}
+}
+
+function fmt(n){return '₹'+Number(n).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});}
+async function post(url,data){const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});return r.json();}
+document.getElementById('custQ').addEventListener('keydown',e=>{if(e.key==='Enter')fetchCust();});
+</script>
+</body>
+</html>

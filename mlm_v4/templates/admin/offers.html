@@ -1,0 +1,109 @@
+{% extends "admin/base.html" %}
+{% block title %}Offers & Campaigns{% endblock %}
+{% block pg_offers %}active{% endblock %}
+{% block content %}
+<div class="page-title">Offers & Campaigns</div>
+<div class="page-sub">Create joining-based offers and track qualified members</div>
+
+<div id="alertSuc" class="hidden alert alert-suc">✅ <span id="aMsg"></span></div>
+<div id="alertErr" class="hidden alert alert-err">❌ <span id="aErr"></span></div>
+
+<div class="g2">
+  <div class="card">
+    <div class="card-title">Create New Offer</div>
+    <div class="fg"><label>Offer Title *</label><input id="otitle" placeholder="e.g. Monthly Champion Offer"></div>
+    <div class="fg"><label>Description</label><textarea id="odesc" rows="2" placeholder="Details about the offer"></textarea></div>
+    <div class="fg"><label>Reward Description *</label><input id="oreward" placeholder="e.g. iPhone 15, ₹50,000 cash, Gold Coin"></div>
+    <div class="g2">
+      <div class="fg"><label>Target Joinings *</label><input id="otarget" type="number" min="1" value="10" placeholder="e.g. 10"></div>
+      <div class="fg"><label>Offer Type</label>
+        <select id="otype">
+          <option value="joining_count">Direct Joinings</option>
+          <option value="team_count">Total Team</option>
+        </select>
+      </div>
+    </div>
+    <div class="g2">
+      <div class="fg"><label>Start Date *</label><input id="ostart" type="date"></div>
+      <div class="fg"><label>End Date *</label><input id="oend" type="date"></div>
+    </div>
+    <button onclick="createOffer()" class="btn btn-primary btn-full">🎯 Create Offer</button>
+  </div>
+
+  <div class="card">
+    <div class="card-title">How Offers Work</div>
+    <div style="font-size:12px;color:var(--muted);line-height:1.8">
+      <p style="margin-bottom:8px">1. Set a <strong style="color:var(--gold)">target</strong> — e.g. "10 direct joinings"</p>
+      <p style="margin-bottom:8px">2. Set a <strong style="color:var(--gold)">date range</strong> — offer validity period</p>
+      <p style="margin-bottom:8px">3. Set a <strong style="color:var(--gold)">reward</strong> — what winner gets</p>
+      <p style="margin-bottom:8px">4. Click <strong style="color:var(--gold)">"Check Qualifiers"</strong> anytime to see who has achieved the target</p>
+      <p>5. Both new and existing IDs count — anyone who registers in the date range counts</p>
+    </div>
+  </div>
+</div>
+
+<!-- Qualifiers Modal -->
+<div id="qualModal" class="hidden modal-overlay">
+  <div class="modal" style="width:600px">
+    <div class="modal-title">🏆 Offer Qualifiers</div>
+    <div id="qualOfferInfo" style="font-size:12px;color:var(--muted);margin-bottom:12px"></div>
+    <div id="qualList"></div>
+    <button onclick="document.getElementById('qualModal').classList.add('hidden')" class="btn btn-sec btn-full" style="margin-top:12px">Close</button>
+  </div>
+</div>
+
+<!-- Active Offers -->
+<div class="card">
+  <div class="card-title">All Offers ({{ offers|length }})</div>
+  {% if offers %}
+  <table>
+    <thead><tr>
+      <th>Title</th><th>Reward</th><th>Target</th><th>Date Range</th><th>Status</th><th>Actions</th>
+    </tr></thead>
+    <tbody>
+    {% for o in offers %}
+    <tr>
+      <td class="fw6">{{ o.title }}</td>
+      <td style="color:var(--gold)">🎁 {{ o.reward_description }}</td>
+      <td><span class="b b-blue">{{ o.target_value }} Joinings</span></td>
+      <td style="font-size:11px;color:var(--muted)">{{ o.start_date }} → {{ o.end_date }}</td>
+      <td><span class="b {% if o.is_active %}b-green{% else %}b-muted{% endif %}">{{ 'Active' if o.is_active else 'Inactive' }}</span></td>
+      <td style="display:flex;gap:6px;flex-wrap:wrap">
+        <button onclick="checkQual({{ o.id }},'{{ o.title }}')" class="btn btn-primary" style="padding:4px 8px;font-size:11px">🏆 Qualifiers</button>
+        <button onclick="toggleOffer({{ o.id }})" class="btn btn-sec" style="padding:4px 8px;font-size:11px">Toggle</button>
+        <button onclick="delOffer({{ o.id }})" class="btn btn-red" style="padding:4px 8px;font-size:11px">Delete</button>
+      </td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <div style="text-align:center;padding:30px;color:var(--muted)">No offers created yet. Create your first offer above!</div>
+  {% endif %}
+</div>
+
+<script>
+async function createOffer(){
+  const title=document.getElementById('otitle').value.trim();
+  const reward=document.getElementById('oreward').value.trim();
+  const start=document.getElementById('ostart').value;
+  const end=document.getElementById('oend').value;
+  if(!title||!reward||!start||!end)return showErr('Title, reward, start and end date are required');
+  const d=await post('/admin/offers',{action:'create',title,description:document.getElementById('odesc').value,offer_type:document.getElementById('otype').value,target_value:document.getElementById('otarget').value,start_date:start,end_date:end,reward_description:reward});
+  if(d.ok){show('Offer created');setTimeout(()=>location.reload(),1000);}else showErr(d.error);
+}
+async function checkQual(id,title){
+  const d=await post('/admin/offers',{action:'check_qualifiers',offer_id:id});
+  if(!d.ok)return showErr(d.error);
+  document.getElementById('qualOfferInfo').innerHTML=`<strong style="color:var(--gold)">${title}</strong> — Target: ${d.offer.target_value} joinings | ${d.offer.start_date} to ${d.offer.end_date} | Reward: ${d.offer.reward_description}`;
+  const list=document.getElementById('qualList');
+  if(d.qualifiers.length===0){list.innerHTML='<div style="text-align:center;padding:20px;color:var(--muted)">No qualifiers yet for this offer.</div>';}
+  else{list.innerHTML=`<table><thead><tr><th>Rank</th><th>Member</th><th>Name</th><th>Mobile</th><th>Joinings</th><th>Status</th></tr></thead><tbody>${d.qualifiers.map((q,i)=>`<tr><td>${i+1}</td><td class="b b-gold">${q.member_id}</td><td class="fw6">${q.name}</td><td>${q.mobile}</td><td class="fw6 text-green">${q.joins_in_period}</td><td><span class="b b-green">✓ Qualified</span></td></tr>`).join('')}</tbody></table>`;}
+  document.getElementById('qualModal').classList.remove('hidden');
+}
+async function toggleOffer(id){const d=await post('/admin/offers',{action:'toggle',id});if(d.ok)location.reload();}
+async function delOffer(id){if(!confirm('Delete this offer?'))return;const d=await post('/admin/offers',{action:'delete',id});if(d.ok)location.reload();}
+function show(m){document.getElementById('aMsg').textContent=m;document.getElementById('alertSuc').classList.remove('hidden');}
+function showErr(m){document.getElementById('aErr').textContent=m;document.getElementById('alertErr').classList.remove('hidden');}
+</script>
+{% endblock %}

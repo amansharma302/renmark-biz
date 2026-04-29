@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block title %}Level Income{% endblock %}
+{% block pg_levels %}active{% endblock %}
+{% block topbar %}<div class="topbar"><div class="topbar-t">📈 Level Income</div></div>{% endblock %}
+{% block content %}
+<div class="page-title">📈 10-Level MLM Commission</div>
+<div class="page-sub">Lifetime income from your entire downline (up to 10 levels deep)</div>
+<div class="g2">
+  <div class="card">
+    <div class="card-title">💰 Your Level-wise Earnings</div>
+    <table>
+      <tr><th>Level</th><th>Rate/Join</th><th>Joinings</th><th>Total Earned</th></tr>
+      {% for row in level_data %}
+      <tr>
+        <td><span class="b b-gold">L{{ row.depth }}</span> {% if row.depth==1 %}(Direct){% endif %}</td>
+        <td class="fw6">₹{{ '{:,}'.format(row.rate) }}</td>
+        <td>{{ row.count }}</td>
+        <td class="text-green fw6">{{ inr(row.total) }}</td>
+      </tr>
+      {% endfor %}
+      <tr style="background:rgba(201,168,76,.04)">
+        <td colspan="2" class="fw6" style="color:var(--gold)">Total</td>
+        <td class="fw6">{{ level_data|sum(attribute='count') }}</td>
+        <td class="fw6 text-green" style="font-size:14px">{{ inr(level_data|sum(attribute='total')) }}</td>
+      </tr>
+    </table>
+  </div>
+  <div>
+    <div class="card">
+      <div class="card-title">📊 Commission Structure</div>
+      <table>
+        <tr><th>Level</th><th>Commission per Joining</th></tr>
+        <tr><td><span class="b b-gold">L1</span> Direct</td><td class="fw6 text-gold">₹2,000</td></tr>
+        <tr><td><span class="b b-blue">L2</span></td><td class="fw6">₹500</td></tr>
+        <tr><td><span class="b b-blue">L3</span></td><td class="fw6">₹500</td></tr>
+        <tr><td><span class="b b-purple">L4</span></td><td class="fw6">₹400</td></tr>
+        <tr><td><span class="b b-purple">L5</span></td><td class="fw6">₹400</td></tr>
+        <tr><td><span class="b b-purple">L6</span></td><td class="fw6">₹400</td></tr>
+        <tr><td><span class="b b-purple">L7</span></td><td class="fw6">₹400</td></tr>
+        <tr><td><span class="b b-purple">L8</span></td><td class="fw6">₹400</td></tr>
+        <tr><td><span class="b b-green">L9</span></td><td class="fw6">₹300</td></tr>
+        <tr><td><span class="b b-green">L10</span></td><td class="fw6">₹300</td></tr>
+      </table>
+    </div>
+    <div class="card">
+      <div class="card-title">🧮 Income Estimator</div>
+      <div class="fg"><label>Estimated direct joins per month</label>
+        <input type="number" id="estJoins" value="5" min="1" max="100" oninput="calcEst()"></div>
+      <div id="estResult" style="background:var(--dark3);border-radius:8px;padding:14px">
+        <div style="font-size:11px;color:var(--muted);margin-bottom:8px">Estimated Monthly Income</div>
+        <div id="estGrid" style="display:grid;grid-template-columns:1fr 1fr;gap:8px"></div>
+        <div class="sep"></div>
+        <div style="text-align:center">
+          <div style="font-size:11px;color:var(--muted)">Estimated Monthly Total</div>
+          <div id="estTotal" style="font-size:26px;font-weight:700;color:var(--gold)">₹10,000</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+const COMM = {1:2000,2:500,3:500,4:400,5:400,6:400,7:400,8:400,9:300,10:300};
+const MULT = [1,.4,.15,.05,.018,.007,.003,.001,.0005,.0002];
+function calcEst(){
+  const joins=parseFloat(document.getElementById('estJoins').value)||0;
+  let total=0;
+  const grid=document.getElementById('estGrid');
+  grid.innerHTML='';
+  for(let l=1;l<=10;l++){
+    const est=Math.round(joins*Math.pow(joins,l*0.28)*COMM[l]*MULT[l-1]);
+    total+=est;
+    grid.innerHTML+=`<div style="background:var(--dark4);border-radius:6px;padding:9px;text-align:center">
+      <div style="font-size:10px;color:var(--muted)">L${l}</div>
+      <div style="font-size:12px;font-weight:600;color:var(--green)">₹${est.toLocaleString()}</div>
+    </div>`;
+  }
+  document.getElementById('estTotal').textContent='₹'+total.toLocaleString();
+}
+calcEst();
+</script>
+{% endblock %}

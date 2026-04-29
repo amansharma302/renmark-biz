@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Shop — Renmark Biz</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Epilogue:wght@700;800;900&family=Inter:wght@400;600;700&display=swap" rel="stylesheet"/>
+<style>body{font-family:'Inter',sans-serif}.font-epilogue{font-family:'Epilogue',sans-serif}.press:active{transform:scale(0.97)}.glass{background:rgba(255,255,255,0.4);backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,0.3)}</style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+<!-- NAV -->
+<nav class="sticky top-0 z-50 bg-white/80 backdrop-blur border-b border-gray-100 shadow-sm">
+  <div class="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between">
+    <a href="/" class="text-xl font-black text-emerald-950 font-epilogue">Renmark Biz</a>
+    <div class="flex items-center gap-4">
+      <input id="sq" value="{{ q }}" placeholder="Search..." class="border border-gray-200 rounded-full px-4 py-2 text-sm focus:outline-none focus:border-lime-400 w-48" onkeydown="if(event.key==='Enter')window.location='/shop?q='+this.value+'&cat={{ cat }}'">
+      <a href="/cart" class="relative text-emerald-800 font-bold text-sm flex items-center gap-1">🛒 Cart <span id="cb" class="bg-lime-400 text-emerald-950 text-xs font-black rounded-full w-5 h-5 flex items-center justify-center hidden">0</span></a>
+      {% if u %}<a href="/dashboard" class="text-sm font-bold text-emerald-700">👤 {{ u.name.split()[0] }}</a>{% else %}<a href="/login" class="text-sm font-bold text-emerald-700">Login</a>{% endif %}
+    </div>
+  </div>
+</nav>
+<div class="max-w-7xl mx-auto px-6 py-8">
+  <!-- Cat filter -->
+  <div class="flex gap-2 flex-wrap mb-8">
+    <a href="/shop" class="px-5 py-2 rounded-full text-sm font-bold {{ 'bg-emerald-800 text-white' if cat=='all' else 'bg-white border border-gray-200 text-gray-600 hover:border-lime-400' }} transition-all">All</a>
+    {% for c in cats %}
+    <a href="/shop?cat={{ c.category }}" class="px-5 py-2 rounded-full text-sm font-bold {{ 'bg-emerald-800 text-white' if cat==c.category else 'bg-white border border-gray-200 text-gray-600 hover:border-lime-400' }} transition-all">{{ c.category }}</a>
+    {% endfor %}
+  </div>
+  {% if q %}<div class="mb-6 text-sm text-gray-500">Search results for "<b>{{ q }}</b>" — {{ products|length }} found</div>{% endif %}
+  <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-6">
+    {% for p in products %}
+    <div class="bg-white rounded-3xl p-4 shadow-sm hover:shadow-md transition-all group border border-gray-100 hover:border-lime-200">
+      {% if p.badge %}<div class="text-[10px] font-black px-2 py-0.5 rounded-full mb-2 inline-block {% if p.badge=='Best Seller' %}bg-emerald-100 text-emerald-700{% else %}bg-lime-100 text-lime-700{% endif %}">{{ p.badge }}</div>{% endif %}
+      <a href="/product/{{ p.id }}">
+        {% if p.image_url %}<img src="{{ p.image_url }}" class="w-full h-44 object-cover rounded-2xl mb-3 group-hover:scale-105 transition-transform">
+        {% else %}<div class="w-full h-44 bg-gradient-to-br from-lime-100 to-emerald-100 rounded-2xl mb-3 flex items-center justify-center text-4xl">🌿</div>{% endif %}
+        <div class="font-bold text-sm text-gray-800">{{ p.name }}</div>
+        <div class="text-xs text-gray-400 mt-0.5">⭐ {{ p.rating }}</div>
+      </a>
+      <div class="flex items-center justify-between mt-3">
+        <div>
+          {% if p.original_price and p.original_price > p.price %}<div class="text-xs text-gray-400 line-through">₹{{ '{:,.0f}'.format(p.original_price) }}</div>{% endif %}
+          <div class="font-black text-base text-emerald-800">₹{{ '{:,.0f}'.format(p.price) }}</div>
+        </div>
+        <button onclick="ac({{ p.id }},'{{ p.name }}')" class="bg-lime-400 hover:bg-lime-300 text-emerald-950 font-bold text-xs px-4 py-2 rounded-xl press transition-all">Add</button>
+      </div>
+    </div>
+    {% else %}
+    <div class="col-span-4 text-center py-20 text-gray-400"><div class="text-5xl mb-3">🔍</div><div class="font-bold">No products found</div><a href="/shop" class="text-lime-600 text-sm mt-2 inline-block">Clear filters</a></div>
+    {% endfor %}
+  </div>
+</div>
+<div id="toast" class="fixed bottom-5 right-5 bg-emerald-950 text-white px-5 py-2.5 rounded-2xl shadow-xl text-sm font-bold transform translate-y-16 opacity-0 transition-all z-50"></div>
+<script>
+async function ac(id,name){
+  const r=await fetch('/api/cart/add',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({product_id:id,qty:1})});
+  const d=await r.json();
+  if(d.ok){const b=document.getElementById('cb');b.textContent=d.count;b.classList.remove('hidden');const t=document.getElementById('toast');t.textContent='✅ '+name+' added!';t.classList.remove('translate-y-16','opacity-0');setTimeout(()=>t.classList.add('translate-y-16','opacity-0'),2000);}
+}
+fetch('/api/cart/count').then(r=>r.json()).then(d=>{if(d.count>0){const b=document.getElementById('cb');b.textContent=d.count;b.classList.remove('hidden');}});
+</script>
+<script>fetch('/api/me').then(r=>r.json()).then(d=>{window.LOGGED_IN_USER=d.logged_in?d:null;});</script>
+{% include 'website/chat_widget.html' %}</body>
+</html>

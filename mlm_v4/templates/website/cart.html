@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cart — Renmark Biz</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Epilogue:wght@700;800&family=Inter:wght@400;600;700&display=swap" rel="stylesheet"/>
+<style>body{font-family:'Inter',sans-serif}.font-epilogue{font-family:'Epilogue',sans-serif}.press:active{transform:scale(0.97)}</style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+<nav class="sticky top-0 z-50 bg-white/80 backdrop-blur border-b border-gray-100">
+  <div class="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between">
+    <a href="/" class="text-xl font-black text-emerald-950 font-epilogue">Renmark Biz</a>
+    <a href="/shop" class="text-sm text-gray-600 hover:text-emerald-800">← Continue Shopping</a>
+  </div>
+</nav>
+<div class="max-w-4xl mx-auto px-6 py-10">
+  <h1 class="font-epilogue text-3xl font-black mb-8">🛒 Your Cart</h1>
+  {% if items %}
+  <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+    <div class="md:col-span-2 space-y-4">
+      {% for item in items %}
+      <div class="bg-white rounded-2xl p-4 flex items-center gap-4 border border-gray-100">
+        {% if item.image %}<img src="{{ item.image }}" class="w-16 h-16 object-cover rounded-xl">{% else %}<div class="w-16 h-16 bg-lime-50 rounded-xl flex items-center justify-center text-2xl">🌿</div>{% endif %}
+        <div class="flex-1">
+          <div class="font-bold text-sm">{{ item.name }}</div>
+          <div class="text-gray-400 text-xs">₹{{ '{:,.0f}'.format(item.price) }} each</div>
+        </div>
+        <div class="font-black text-emerald-800">₹{{ '{:,.0f}'.format(item.price * item.qty) }}</div>
+        <button onclick="rm({{ item.id }})" class="text-red-400 hover:text-red-600 text-lg press">×</button>
+      </div>
+      {% endfor %}
+    </div>
+    <div class="bg-white rounded-2xl p-6 border border-gray-100 h-fit">
+      <div class="font-epilogue font-bold text-lg mb-4">Order Summary</div>
+      <div class="flex justify-between text-sm text-gray-500 mb-2"><span>Subtotal</span><span>₹{{ '{:,.0f}'.format(subtotal) }}</span></div>
+      <div class="flex justify-between font-black text-lg border-t border-gray-100 pt-3 mb-5"><span>Total</span><span class="text-emerald-800">₹{{ '{:,.0f}'.format(subtotal) }}</span></div>
+      <a href="/checkout" class="block w-full bg-lime-400 hover:bg-lime-300 text-emerald-950 font-black py-4 rounded-2xl text-center press transition-all">Proceed to Checkout</a>
+    </div>
+  </div>
+  {% else %}
+  <div class="text-center py-20"><div class="text-6xl mb-4">🛒</div><div class="font-bold text-gray-400 text-xl">Cart is empty</div><a href="/shop" class="mt-4 inline-block bg-lime-400 text-emerald-950 font-bold px-8 py-3 rounded-2xl mt-6">Shop Now</a></div>
+  {% endif %}
+</div>
+<script>
+async function rm(id){
+  await fetch('/api/cart/remove',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({product_id:id})});
+  location.reload();
+}
+</script>
+</body>
+</html>

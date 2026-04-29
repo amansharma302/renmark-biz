@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% block title %}Withdrawal{% endblock %}
+{% block pg_wd %}active{% endblock %}
+{% block topbar %}<div class="topbar"><div class="topbar-t">🏦 Withdrawal</div></div>{% endblock %}
+{% block content %}
+<div class="page-title">🏦 Request Withdrawal</div>
+<div class="page-sub">TDS {{ 2 }}% + Admin Fee {{ 5 }}% auto-deducted | Min ₹{{ 500 }}</div>
+
+<div class="g2">
+  <div class="card">
+    <div class="card-title">💸 New Withdrawal Request</div>
+    <div style="background:var(--dark3);border-radius:8px;padding:12px;margin-bottom:14px;display:flex;justify-content:space-between">
+      <span style="color:var(--muted);font-size:12px">Available Balance</span>
+      <span class="fw6 text-gold">{{ inr(u.wallet_balance) }}</span>
+    </div>
+    <div id="wd-err" class="alert alert-err hidden"></div>
+    <div id="wd-suc" class="alert alert-suc hidden"></div>
+    <div class="fg"><label>Amount (₹)</label><input type="number" id="wdAmt" placeholder="Min ₹500" oninput="calcWd()"></div>
+    <div class="fg"><label>Bank Account Number</label><input id="wdAcc" placeholder="Account number"></div>
+    <div class="fg"><label>IFSC Code</label><input id="wdIFSC" placeholder="e.g. SBIN0001234"></div>
+    <div class="fg"><label>Bank Name</label><input id="wdBank" placeholder="e.g. State Bank of India"></div>
+    <div id="wdBreak" class="hidden">
+      <div class="breakdown">
+        <div class="brow"><span>Requested Amount</span><span id="wb-req" class="fw6">₹0</span></div>
+        <div class="brow"><span>TDS (2%)</span><span id="wb-tds" class="text-red">-₹0</span></div>
+        <div class="brow"><span>Admin Fee (5%)</span><span id="wb-fee" class="text-red">-₹0</span></div>
+        <div class="brow total"><span>You Receive</span><span id="wb-net" class="text-green">₹0</span></div>
+      </div>
+    </div>
+    <button class="btn btn-primary btn-full" style="margin-top:12px" onclick="submitWd()">Submit Withdrawal Request</button>
+  </div>
+
+  <div class="card">
+    <div class="card-title">📋 Withdrawal History</div>
+    {% if history %}
+    <table>
+      <tr><th>Date</th><th>Amount</th><th>TDS</th><th>Fee</th><th>You Got</th><th>Status</th></tr>
+      {% for w in history %}
+      <tr>
+        <td style="color:var(--muted)">{{ w.requested_at[:10] }}</td>
+        <td>{{ inr(w.requested_amt) }}</td>
+        <td class="text-red">{{ inr(w.tds_amount) }}</td>
+        <td class="text-red">{{ inr(w.admin_fee) }}</td>
+        <td class="text-green fw6">{{ inr(w.net_amount) }}</td>
+        <td>
+          {% if w.status=='pending' %}<span class="b b-gold">Pending</span>
+          {% elif w.status=='approved' %}<span class="b b-green">Approved</span>
+          {% elif w.status=='rejected' %}<span class="b b-red">Rejected</span>
+          {% else %}<span class="b b-blue">{{ w.status }}</span>{% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </table>
+    {% else %}
+    <div style="text-align:center;padding:24px;color:var(--muted);font-size:13px">No withdrawals yet</div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+let calcTimer;
+function calcWd(){
+  clearTimeout(calcTimer);
+  calcTimer=setTimeout(async()=>{
+    const amt=parseFloat(document.getElementById('wdAmt').value)||0;
+    if(amt<500){document.getElementById('wdBreak').classList.add('hidden');return;}
+    const d=await post('/withdrawal',{action:'preview',amount:amt});
+    if(d.ok){
+      document.getElementById('wdBreak').classList.remove('hidden');
+      document.getElementById('wb-req').textContent=fmt(amt);
+      document.getElementById('wb-tds').textContent='-'+fmt(d.tds);
+      document.getElementById('wb-fee').textContent='-'+fmt(d.admin_fee);
+      document.getElementById('wb-net').textContent=fmt(d.net);
+    } else { showWdErr(d.error); }
+  },400);
+}
+function showWdErr(m){const e=document.getElementById('wd-err');e.textContent=m;e.classList.remove('hidden');document.getElementById('wd-suc').classList.add('hidden');}
+function showWdSuc(m){const e=document.getElementById('wd-suc');e.textContent=m;e.classList.remove('hidden');document.getElementById('wd-err').classList.add('hidden');}
+
+async function submitWd(){
+  const amt=parseFloat(document.getElementById('wdAmt').value)||0;
+  const acc=document.getElementById('wdAcc').value.trim();
+  const ifc=document.getElementById('wdIFSC').value.trim();
+  const bnk=document.getElementById('wdBank').value.trim();
+  const d=await post('/withdrawal',{action:'submit',amount:amt,bank_account:acc,bank_ifsc:ifc,bank_name:bnk});
+  if(d.ok){
+    showWdSuc('Withdrawal request #'+d.wd_id+' submitted! You will receive '+fmt(d.net)+' after approval.');
+    document.getElementById('wdAmt').value='';
+    document.getElementById('wdBreak').classList.add('hidden');
+    setTimeout(()=>location.reload(),2500);
+  } else showWdErr(d.error);
+}
+</script>
+{% endblock %}

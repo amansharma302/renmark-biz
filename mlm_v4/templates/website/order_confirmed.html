@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Order Confirmed — Renmark Biz</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Epilogue:wght@700;800&display=swap" rel="stylesheet"/>
+</head>
+<body class="bg-gray-50 min-h-screen flex items-center justify-center font-inter">
+<div class="text-center max-w-md mx-auto px-6">
+  <div class="text-7xl mb-6">🎉</div>
+  <h1 style="font-family:Epilogue" class="text-4xl font-black text-emerald-800 mb-3">Order Confirmed!</h1>
+  {% if order %}<div class="text-gray-500 text-sm mb-2">Order: <b class="text-emerald-700">{{ order.order_number }}</b></div>{% endif %}
+  <p class="text-gray-500 mb-8">Thank you for your purchase! We'll deliver soon. 🌿</p>
+  <div class="flex gap-3 justify-center">
+    <a href="/shop" class="bg-lime-400 text-emerald-950 font-bold px-8 py-3 rounded-2xl">Continue Shopping</a>
+    {% if u %}<a href="/dashboard" class="bg-emerald-800 text-white font-bold px-8 py-3 rounded-2xl">My Dashboard</a>{% endif %}
+  </div>
+</div>
+</body>
+</html>
